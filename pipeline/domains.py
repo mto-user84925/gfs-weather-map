@@ -55,9 +55,9 @@ DOMAINS = {
     },
     "pacifique_sud": {
         "projection": "mercator",
-        "south": -36.0, "west": 130.0, "north": -8.5, "east": 180.0,
+        "south": -36.0, "west": 130.0, "north": -8.5, "east": 220.0,
         "width": 2200, "height": 1320,
-        "label": "Pacifique Sud-Ouest (Nouvelle-Calédonie • Vanuatu • Fidji • Australie)",
+        "label": "Pacifique Sud (Nouvelle-Calédonie • Fidji • Samoa • Polynésie)",
     },
     "pacifique_est": {
         "projection": "mercator",
@@ -175,6 +175,8 @@ class Domain:
         else:
             ny = mercator_y(self.north)
             sy = mercator_y(self.south)
+            if self.east > 180.0 and lon < 0.0:
+                lon = lon + 360.0
             u = (lon - self.west) / (self.east - self.west)
             v = (ny - mercator_y(lat)) / (ny - sy)
         return (u * (self.width - 1), v * (self.height - 1))
@@ -210,8 +212,11 @@ class Domain:
             src_lons = src_lons[::-1]
             data = data[:, ::-1]
 
-        # Si la grille source est globale (GFS/AIFS), clamping pour éviter les bords gris ; si régionale (EURAT01/ICON), NaN hors domaine
+        # Si la grille source est globale (GFS/AIFS), bouclage périodique à +180° (zéro couture antiméridien)
         is_global = (src_lons.min() <= -170.0 and src_lons.max() >= 170.0)
+        if is_global and src_lons[-1] < 180.0 and src_lons[0] <= -179.0:
+            src_lons = np.append(src_lons, src_lons[0] + 360.0)
+            data = np.concatenate([data, data[:, :1]], axis=1)
         fill_val = None if is_global else np.nan
 
         interp = RegularGridInterpolator(
@@ -221,12 +226,15 @@ class Domain:
         out = np.empty((self.height, self.width), dtype=np.float32)
         for y0 in range(0, self.height, row_chunk):
             y1 = min(y0 + row_chunk, self.height)
+            raw_lon = self.lons[y0:y1]
+            if self.east > 180.0:
+                raw_lon = np.where(raw_lon > 180.0, raw_lon - 360.0, raw_lon)
             if is_global:
                 pts_lat = np.clip(self.lats[y0:y1], src_lats[0], src_lats[-1])
-                pts_lon = np.clip(self.lons[y0:y1], src_lons[0], src_lons[-1])
+                pts_lon = np.clip(raw_lon, src_lons[0], src_lons[-1])
             else:
                 pts_lat = self.lats[y0:y1]
-                pts_lon = self.lons[y0:y1]
+                pts_lon = raw_lon
             pts = np.column_stack((pts_lat.ravel(), pts_lon.ravel()))
             out[y0:y1] = interp(pts).reshape(y1 - y0, self.width)
             del pts

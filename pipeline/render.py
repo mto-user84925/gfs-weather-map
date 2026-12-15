@@ -175,7 +175,8 @@ def write_places(domain, out_dir):
             for c in cities_world:
                 try:
                     lat, lon = float(c[2]), float(c[3])
-                    if w <= lon <= e and s <= lat <= n:
+                    lon_check = lon + 360.0 if (e > 180.0 and lon < 0.0) else lon
+                    if w <= lon_check <= e and s <= lat <= n:
                         out.append(c)
                 except (IndexError, TypeError, ValueError):
                     continue

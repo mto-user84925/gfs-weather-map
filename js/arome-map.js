@@ -892,9 +892,10 @@
             var east = Number(bounds.east);
             var northY = mercator(Number(bounds.north));
             var southY = mercator(Number(bounds.south));
+            var rawLon = west + position.u * (east - west);
             return {
                 latitude: inverseMercator(northY - position.v * (northY - southY)),
-                longitude: west + position.u * (east - west)
+                longitude: rawLon > 180 ? rawLon - 360 : rawLon
             };
         }
 
@@ -6860,7 +6861,10 @@
             var bounds = manifest && manifest.bounds ? manifest.bounds : { south: 39.5, west: -8.5, north: 52.5, east: 13.5 };
             var ny = mercator(Number(bounds.north));
             var sy = mercator(Number(bounds.south));
-            var u = (lon - Number(bounds.west)) / (Number(bounds.east) - Number(bounds.west));
+            var bWest = Number(bounds.west);
+            var bEast = Number(bounds.east);
+            var pLon = (bEast > 180 && lon < 0) ? (lon + 360) : lon;
+            var u = (pLon - bWest) / (bEast - bWest);
             var v = (ny - mercator(lat)) / (ny - sy);
             return { u: u, v: v };
         }
@@ -9829,7 +9833,8 @@
             var maxLon = Math.max(w, e);
             var minLat = Math.min(s, n);
             var maxLat = Math.max(s, n);
-            return (lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon);
+            var pLon = (maxLon > 180 && lon < 0) ? (lon + 360) : lon;
+            return (lat >= minLat && lat <= maxLat && pLon >= minLon && pLon <= maxLon);
         }
 
         function findBestDomainForCoords(lat, lon) {
@@ -9857,8 +9862,8 @@
             if (lat >= 0.0 && lat <= 48.0 && lon >= 100.0 && lon <= 155.0) {
                 return { domain: 'pacifique_ouest', model: (currentModel && currentModel.indexOf('aifs') !== -1) ? 'aifs_pacifique_ouest' : 'gfs_pacifique_ouest' };
             }
-            // 7. Pacifique Sud & Océanie (Australie, Nouvelle-Calédonie, Fidji)
-            if (lat >= -36.0 && lat <= -8.5 && lon >= 130.0 && lon <= 180.0) {
+            // 7. Pacifique Sud & Océanie (Australie, Nouvelle-Calédonie, Fidji, Samoa, Îles Cook, Polynésie)
+            if (lat >= -36.0 && lat <= -8.5 && (lon >= 130.0 || lon <= -140.0)) {
                 return { domain: 'pacifique_sud', model: (currentModel && currentModel.indexOf('aifs') !== -1) ? 'aifs_pacifique_sud' : 'gfs_pacifique_sud' };
             }
             // 8. Pacifique Est & Hawaï

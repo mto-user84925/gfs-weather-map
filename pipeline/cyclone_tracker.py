@@ -174,8 +174,8 @@ def determine_cyclone_basin(lat, lon, default_basin=None):
     # 5. Océan Indien Nord (Golfe du Bengale • Mer d'Arabie • Inde : lat >= 0, 50° à 100°E)
     if lat >= 0.0 and 50.0 <= lon <= 100.0:
         return "ocean_indien_nord"
-    # 6. Pacifique Sud & Océanie (lat < 0, lon >= 125 ou lon <= -170)
-    if lat < 0.0 and (lon >= 125.0 or lon <= -170.0):
+    # 6. Pacifique Sud & Océanie (lat < 0, lon >= 125 ou lon <= -120 : Nouvelle-Calédonie, Fidji, Samoa, Îles Cook, Polynésie)
+    if lat < 0.0 and (lon >= 125.0 or lon <= -120.0):
         return "pacifique_sud"
     # 7. Pacifique Ouest & Asie (Typhons Chine • Japon • Philippines : lat >= 0, 100° à 180°E)
     if lat >= 0.0 and 100.0 <= lon <= 180.0:

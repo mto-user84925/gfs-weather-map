@@ -138,6 +138,10 @@ def generate(domain):
         for ring in iter_rings(geom):
             pts = [project(dom, p[0], p[1]) for p in ring]
             if len(pts) >= 3:
+                if dom.east > 180.0:
+                    xs = [p[0] for p in pts]
+                    if max(xs) - min(xs) > W * 1.5:
+                        continue
                 draw.polygon(pts, fill=fill)
                 mask_draw.polygon(pts, fill=255)
 
@@ -162,8 +166,14 @@ def generate(domain):
         mask_img.save(os.path.join(d, "mask_france.png"), "PNG")
 
     # 2) frontieres.svg (nationales noires + départements gris)
-    bounds_box = shapely.geometry.box(dom.west - 0.5, dom.south - 0.5,
-                                      dom.east + 0.5, dom.north + 0.5)
+    if dom.east > 180.0:
+        bounds_box = unary_union([
+            shapely.geometry.box(dom.west - 0.5, dom.south - 0.5, 180.0, dom.north + 0.5),
+            shapely.geometry.box(-180.0, dom.south - 0.5, (dom.east - 360.0) + 0.5, dom.north + 0.5),
+        ])
+    else:
+        bounds_box = shapely.geometry.box(dom.west - 0.5, dom.south - 0.5,
+                                          dom.east + 0.5, dom.north + 0.5)
     france_shapes = []
     depts_d = []
     if domain == "etats_unis":
