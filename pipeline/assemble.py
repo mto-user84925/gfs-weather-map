@@ -160,16 +160,6 @@ def main():
         "provider": "Météo-Climat Pro — Consensus Multi-Modèles Synoptique",
         "resolution": "Synoptique (Consensus Europe)",
     })
-    assemble_model("consensus_france", FRANCE, {
-        "model_name": "Modèle Météo-Climat Pro France & Régions",
-        "provider": "Météo-Climat Pro — Consensus Multi-Modèles",
-        "resolution": "Haute Définition (Consensus ARPEGE / ICON / ECMWF / GFS)",
-    })
-    assemble_model("consensus", EUROPE, {
-        "model_name": "Modèle Météo-Climat Pro Europe",
-        "provider": "Météo-Climat Pro — Consensus Multi-Modèles Synoptique",
-        "resolution": "Synoptique (Consensus Europe)",
-    })
 
     assemble_model("gfs", EUROPE, {
         "model_name": "GFS 0.25° Europe",

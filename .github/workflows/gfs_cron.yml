@@ -216,11 +216,11 @@ jobs:
             domain: antilles
             lead_min: 75
             lead_max: 168
-          - id: gfs-ant-171-384
+          - id: gfs-ant-171-240
             model: gfs
             domain: antilles
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── GFS États-Unis (3 groupes) ──────────────────────────────────────
           - id: gfs-usa-00-072
@@ -233,11 +233,11 @@ jobs:
             domain: etats_unis
             lead_min: 75
             lead_max: 168
-          - id: gfs-usa-171-384
+          - id: gfs-usa-171-240
             model: gfs
             domain: etats_unis
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Arc Antillais (2 groupes, max 240 h) ───────────────────────
           - id: aifs-ant-00-120
@@ -274,11 +274,11 @@ jobs:
             domain: pacifique_ouest
             lead_min: 75
             lead_max: 168
-          - id: gfs-pac-171-384
+          - id: gfs-pac-171-240
             model: gfs
             domain: pacifique_ouest
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Asie de l'Est (Chine • Japon • Corée, max 240 h) ───────────
           - id: aifs-pac-00-120
@@ -303,11 +303,11 @@ jobs:
             domain: ocean_indien_nord
             lead_min: 75
             lead_max: 168
-          - id: gfs-ind-171-384
+          - id: gfs-ind-171-240
             model: gfs
             domain: ocean_indien_nord
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Asie du Sud & Inde (max 240 h) ─────────────────────────────
           - id: aifs-ind-00-120
@@ -332,11 +332,11 @@ jobs:
             domain: pacifique_est
             lead_min: 75
             lead_max: 168
-          - id: gfs-pe-171-384
+          - id: gfs-pe-171-240
             model: gfs
             domain: pacifique_est
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Pacifique Est (Ouragans Lowell, Marie, Karina, max 240 h) ──
           - id: aifs-pe-00-120
@@ -361,11 +361,11 @@ jobs:
             domain: ocean_indien
             lead_min: 75
             lead_max: 168
-          - id: gfs-oi-171-384
+          - id: gfs-oi-171-240
             model: gfs
             domain: ocean_indien
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Océan Indien (max 240 h) ───────────────────────────────────
           - id: aifs-oi-00-120
@@ -390,11 +390,11 @@ jobs:
             domain: pacifique_sud
             lead_min: 75
             lead_max: 168
-          - id: gfs-ps-171-384
+          - id: gfs-ps-171-240
             model: gfs
             domain: pacifique_sud
             lead_min: 171
-            lead_max: 384
+            lead_max: 240
 
           # ── AIFS Pacifique Sud (max 240 h) ──────────────────────────────────
           - id: aifs-ps-00-120

@@ -400,16 +400,12 @@ def process_domain_consensus(domain_name, force=False):
 
     print(f"✅ [Consensus] {target_model_key} : {generated_count} dalles WebP/HKV générées avec succès.", flush=True)
 
-    # Création du lien / alias consensus pour rétro-compatibilité
+    # Purge des anciens dossiers doublons consensus / consensus_france
+    # (arome-map.js pointe deja directement vers output/meteo_climat_pro*)
     alias_key = "consensus_france" if domain_name == "france" else "consensus"
     alias_dir = os.path.join(BASE_DIR, "output", alias_key)
-    try:
-        if force and os.path.exists(alias_dir):
-            shutil.rmtree(alias_dir, ignore_errors=True)
-        if not os.path.exists(alias_dir):
-            shutil.copytree(os.path.join(BASE_DIR, "output", target_model_key), alias_dir, dirs_exist_ok=True)
-    except Exception:
-        pass
+    if os.path.exists(alias_dir):
+        shutil.rmtree(alias_dir, ignore_errors=True)
 
     return True
 
