@@ -341,9 +341,9 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
                 save("point_rosee", td_c)
                 save("humidex", humidex_c(t_c, td_c))
         if u10 is not None and v10 is not None:
-            spd = np.sqrt(u10[0].astype(np.float32) ** 2
-                          + v10[0].astype(np.float32) ** 2) * 3.6
-            wind_kmh = domain.regrid(spd, u10[1], u10[2])
+            spd = np.sqrt(u10.astype(np.float32) ** 2
+                          + v10.astype(np.float32) ** 2) * 3.6
+            wind_kmh = regrid(spd)
             if wind_kmh is not None:
                 if rh is not None and td_c is not None:
                     felt = heat_index_c(t_c, rh_g)
@@ -356,9 +356,9 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
         save("humidite", regrid(rh))
 
     if u10 is not None and v10 is not None:
-        spd = np.sqrt(u10[0].astype(np.float32) ** 2
-                      + v10[0].astype(np.float32) ** 2) * 3.6
-        save("vent", domain.regrid(spd, u10[1], u10[2]))
+        spd = np.sqrt(u10.astype(np.float32) ** 2
+                      + v10.astype(np.float32) ** 2) * 3.6
+        save("vent", regrid(spd))
 
     gust = fields.get("GUST")
     if gust is not None:
@@ -379,8 +379,7 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
 
     cape = fields.get("CAPE")
     if cape is not None:
-        val, _, _ = cape
-        if np.isfinite(val).any() and float(np.nanmax(val)) > 1.0:
+        if np.isfinite(cape).any() and float(np.nanmax(cape)) > 1.0:
             save("mucape", regrid(cape))
 
     if prmsl is not None:
