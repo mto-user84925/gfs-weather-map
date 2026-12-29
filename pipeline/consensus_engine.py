@@ -229,8 +229,19 @@ def process_domain_consensus(domain_name, force=False):
 
     latest_source_mtime = max(all_source_mtimes) if all_source_mtimes else 0.0
 
-    sorted_leads = sorted(all_leads)
+    sorted_leads = sorted(l for l in all_leads if l <= 240)
     sorted_layers = sorted(all_layers)
+    # Purge des anciennes dalles > 240h (garde l'archive GitHub Pages sous 10 Go)
+    for pat in (os.path.join(out_dir, "*", "*.webp"), os.path.join(out_dir, "values", "*", "*.hkv.gz")):
+        for fp in glob.glob(pat):
+            m = re.match(r"^(\d{3})\.", os.path.basename(fp))
+            if m and int(m.group(1)) > 240:
+                try:
+                    os.remove(fp)
+                except OSError:
+                    pass
+    if not sorted_leads:
+        return False
     print(f"[Consensus] Échéances à traiter : {len(sorted_leads)} (H+{sorted_leads[0]:03d} → H+{sorted_leads[-1]:03d})", flush=True)
     print(f"[Consensus] Couches cibles ({len(sorted_layers)}) : {', '.join(sorted_layers)}", flush=True)
 

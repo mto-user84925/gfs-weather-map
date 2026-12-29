@@ -99,7 +99,7 @@ def apply_palette(data, palette, discrete=False):
     return rgba
 
 
-def save_webp(data, layer, dst, quality=78):
+def save_webp(data, layer, dst, quality=65):
     """Dalle WebP RGBA (alpha = zone sans données via NaN → transparent)."""
     pal = PALETTES.get(layer)
     if pal is None:
@@ -109,7 +109,7 @@ def save_webp(data, layer, dst, quality=78):
     if np.isnan(data).any():
         rgba[..., 3] = np.where(np.isnan(data), 0, rgba[..., 3])
     ensure_dir(os.path.dirname(dst))
-    Image.fromarray(rgba, "RGBA").save(dst, format="WEBP", quality=quality, method=0)
+    Image.fromarray(rgba, "RGBA").save(dst, format="WEBP", quality=quality, method=2)
 
 
 # ── Sondes HKV1 (valeurs au survol) ─────────────────────────────────────────

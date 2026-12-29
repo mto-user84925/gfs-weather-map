@@ -136,6 +136,22 @@ def assemble_model(model_key, domain, meta):
 def main():
     print("[assemble] Début de l'assemblage multi-modèles...", flush=True)
 
+    # Garde-fou taille GitHub Pages (< 10 Go) : purge doublons consensus et > 240h sur bassins monde
+    import shutil
+    for dup in ("consensus", "consensus_france"):
+        shutil.rmtree(os.path.join(BASE_DIR, "output", dup), ignore_errors=True)
+    for mk in ("gfs_antilles", "gfs_etats_unis", "gfs_ocean_indien", "gfs_ocean_indien_nord",
+               "gfs_pacifique_est", "gfs_pacifique_ouest", "gfs_pacifique_sud"):
+        mdir = os.path.join(BASE_DIR, "output", mk, "maps")
+        for pat in (os.path.join(mdir, "*", "*.webp"), os.path.join(mdir, "values", "*", "*.hkv.gz")):
+            for fp in glob.glob(pat):
+                m = re.match(r"^(\d{3})\.", os.path.basename(fp))
+                if m and int(m.group(1)) > 240:
+                    try:
+                        os.remove(fp)
+                    except OSError:
+                        pass
+
     # ── MODÈLE MÉTÉO-CLIMAT PRO (CONSENSUS MULTI-MODÈLES) ──────────────
     try:
         import consensus_engine
