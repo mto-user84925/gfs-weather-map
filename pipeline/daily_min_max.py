@@ -221,7 +221,9 @@ def process_model_max_24h(model_key, input_layer, output_layer):
             g = read_hkv(in_files[l])
             if g is not None:
                 if output_layer == "neige_24h":
-                    g = np.where((g > 0.0) & (g < 600.0), g, 0.0).astype(np.float32)
+                    if "arpege" in model_key and np.isfinite(g).any() and float(np.nanmax(g)) > 10000.0:
+                        g = g / 100.0
+                    g = np.where((g > 0.0) & (g < 9000.0), np.minimum(g, 300.0), 0.0).astype(np.float32)
                 if g.shape != (328, 440):
                     im = Image.fromarray(g.astype(np.float32)).resize((440, 328), resample=Image.BILINEAR)
                     g = np.array(im)

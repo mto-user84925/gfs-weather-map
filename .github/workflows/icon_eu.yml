@@ -222,16 +222,17 @@ jobs:
           fi
           echo "Base restaurée directement dans ./output depuis le run $RESTORED"
       - name: Purge des répertoires régénérés
+        if: needs.build-fond.outputs.mode != 'front'
         run: |
           rm -rf output/icon_eu output/icon_eu_france
           echo "Répertoires ICON purgés (seront recréés par les chunks)"
       - name: Téléchargement des chunks ICON-EU
+        if: needs.build-fond.outputs.mode != 'front'
         uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
           path: output/
           merge-multiple: true
-          if-no-files-found: ignore
       - name: Génération des fonds et frontières universels
         run: |
           python -u pipeline/generate_fond_gfs.py --domain europe

@@ -372,7 +372,10 @@ def process_domain_consensus(domain_name, force=False):
             g = get_model_grid(m, lead, layer)
             if g is not None:
                 if layer in ("neige_au_sol", "neige_24h"):
-                    g = np.where((g > 0.0) & (g < 600.0), g, 0.0).astype(np.float32)
+                    # Auto-normalisation d'anciens HKV ARPEGE (x100) encore en cache
+                    if "arpege" in m and np.isfinite(g).any() and float(np.nanmax(g)) > 10000.0:
+                        g = g / 100.0
+                    g = np.where((g > 0.0) & (g < 9000.0), np.minimum(g, 300.0), 0.0).astype(np.float32)
                 w = get_model_weight(m, lead)
                 grids.append(g)
                 weights.append(w)

@@ -393,7 +393,8 @@ def render_lead(fields, lead, run_dt, domain, out_dir, state):
 
     snod = fields.get("SNOD")
     if snod is not None:
-        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 6.0), v * 100.0, 0.0)))
+        # ARPEGE (cat=1, num=60) = SDWE en kg/m² (~1 cm neige fraiche / kg/m², pas en metres)
+        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 9000.0), np.minimum(v, 300.0), 0.0)))
 
     return step
 

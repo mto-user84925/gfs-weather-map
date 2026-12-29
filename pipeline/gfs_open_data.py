@@ -615,7 +615,7 @@ def render_lead(cached, lead, run_dt, domain, out_dir, steps, state):
         state["apcp_3h_prev"] = None
 
     if snod is not None:
-        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 6.0), v * 100.0, 0.0)))
+        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 900.0), np.minimum(v * 100.0, 300.0), 0.0)))
 
     # Vagues & Vents marins (Style Météociel HD avec infill littoral et flèches fines)
     wave_data = get_wave_data(run_dt, lead)

@@ -345,7 +345,7 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
 
     snod = fields.get("SNOD")
     if snod is not None:
-        save("neige_au_sol", regrid(snod, lambda v: v * 100.0))
+        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 90.0), np.minimum(v * 100.0, 300.0), 0.0)))
 
     cape = fields.get("CAPE") or fields.get("MUCAPE")
     if cape is not None:

@@ -39,9 +39,11 @@ from render import (  # noqa: E402
 )
 
 HEADERS = {"User-Agent": "gfs-weather-map/2.0 (Monsieur Meteo)"}
-BASE_URL = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
+BASE_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 RUN_MATURITY = 10800  # 3 h
 MAX_LEAD = 120
+_GRID_CACHE = {}     # {run_iso: (lats_1d, lons_1d)}
+_KDTREE_MAP = {}     # {(run_iso, domain_name): (idx_2d, valid_mask_2d)}
 
 # Variables single-level : (nom URL DWD, clé canonique, facteur)
 SFC_VARS = [
@@ -127,8 +129,8 @@ def _fetch(url, retries=3):
 _DECODE_LOCK = threading.Lock()
 
 
-def _decode_grib(grib_bytes, want_var=None, want_level=None):
-    """Décode un GRIB ICON (1 variable) → (values 2D, lat 1D, lon 1D) ou None."""
+def _decode_grib_1d(grib_bytes, want_level=None):
+    """Décode un GRIB ICON-EU v1 (grille icosaédrique 1D) → values 1D float32 ou None."""
     import cfgrib
     tmp = os.path.join(tempfile.gettempdir(),
                        "icon_tmp_%s.grib2" % uuid.uuid4().hex[:12])
@@ -136,92 +138,100 @@ def _decode_grib(grib_bytes, want_var=None, want_level=None):
         f.write(grib_bytes)
     ds = None
     try:
-        # Section critique : un seul décodage eccodes à la fois.
         with _DECODE_LOCK:
             ds = cfgrib.open_dataset(tmp)
             v = list(ds.data_vars)[0]
-            # isobaricInhPa DIMENSION = fichier multi-niveaux → slicer le niveau voulu.
-            # Coordonnée scalaire (fichier par niveau, ex. 850_T) = déjà 2D.
             if want_level is not None and "isobaricInhPa" in ds[v].dims:
                 levs = np.atleast_1d(ds[v].isobaricInhPa.values)
                 idx = np.argmin(np.abs(levs - want_level))
-                values = ds[v].values[idx].astype(np.float32)
+                values = ds[v].values[idx].astype(np.float32).ravel()
             else:
-                values = ds[v].values.astype(np.float32)
-            lats = ds.latitude.values.copy()
-            lons = ds.longitude.values.copy()
-        return (values, lats, lons)
+                values = ds[v].values.astype(np.float32).ravel()
+        return values
     except Exception:
         return None
     finally:
-        # Ferme le dataset AVANT de supprimer le fichier : sinon les descripteurs
-        # restent ouverts (le fichier .idx est recréé/supprimé par cfgrib) et
-        # on accumule des handles sur les runners de CI.
         if ds is not None:
             try:
                 ds.close()
             except Exception:
                 pass
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        # cfgrib laisse un index à côté du fichier temporaire.
-        try:
-            os.remove(tmp + ".5b7b6.idx")
-        except OSError:
-            pass
+        for p in (tmp, tmp + ".5b7b6.idx"):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+
+def _get_icon_grid(run_dt):
+    """Télécharge CLAT & CLON (PT000H00M.grib2) une seule fois par run."""
+    run_iso = run_dt.strftime("%Y-%m-%dT%H%%3A00")
+    if run_iso in _GRID_CACHE:
+        return _GRID_CACHE[run_iso]
+    url_lat = "%s/CLAT/r/%s/s/PT000H00M.grib2" % (BASE_URL, run_iso)
+    url_lon = "%s/CLON/r/%s/s/PT000H00M.grib2" % (BASE_URL, run_iso)
+    lats = _decode_grib_1d(_fetch(url_lat))
+    lons = _decode_grib_1d(_fetch(url_lon))
+    if lats is None or lons is None or lats.size != lons.size:
+        raise RuntimeError("Impossible de charger la grille CLAT/CLON ICON-EU v1")
+    # Normalisation -180..180 si nécessaire
+    if lons.max() > 180.0:
+        lons = np.where(lons > 180.0, lons - 360.0, lons)
+    _GRID_CACHE[run_iso] = (lats, lons)
+    log("Grille icosaédrique ICON-EU chargée : %d points" % lats.size)
+    return lats, lons
+
+
+def _regrid_icon(values_1d, run_dt, domain):
+    """Reprojette un champ 1D ICON-EU sur la grille (H, W) du domaine via cKDTree (~5 ms)."""
+    from scipy.spatial import cKDTree
+    run_iso = run_dt.strftime("%Y-%m-%dT%H%%3A00")
+    key = (run_iso, domain.name)
+    if key not in _KDTREE_MAP:
+        lats, lons = _get_icon_grid(run_dt)
+        tree = cKDTree(np.column_stack((lats, lons)))
+        pts = np.column_stack((domain.lats.ravel(), domain.lons.ravel()))
+        dist, idx = tree.query(pts, workers=-1)
+        idx_2d = idx.reshape(domain.height, domain.width).astype(np.int32)
+        valid_2d = (dist.reshape(domain.height, domain.width) <= 0.18)
+        _KDTREE_MAP[key] = (idx_2d, valid_2d)
+        log("Index cKDTree précalculé pour %s (%dx%d)" % (domain.name, domain.width, domain.height))
+    idx_2d, valid_2d = _KDTREE_MAP[key]
+    out = values_1d[idx_2d].astype(np.float32)
+    out[~valid_2d] = np.nan
+    return out
 
 
 def collect_lead(run_dt, lead, light=False, fields_cache=None):
-    """Télécharge et décode TOUTES les variables d'une échéance → dict canonique.
-
-    light=True : uniquement GUST (vmax_10m) + APCP (tot_prec) — échauffement
-    des couches cumulatives sans télécharger les 16 autres variables.
-
-    fields_cache : dict optionnel {lead: champs complets déjà téléchargés}.
-    Permet de rendre le domaine Europe PUIS France en ne téléchargeant les
-    GRIB qu'une seule fois (chaque échéance fait ~18 requêtes HTTP).
-    """
-    if fields_cache is not None and lead in fields_cache and not light:
+    """Télécharge et décode les variables d'une échéance ICON-EU v1 → dict {key: values_1d}."""
+    if fields_cache is not None and lead in fields_cache:
         return fields_cache[lead]
-    day = run_dt.strftime("%Y%m%d%H")
-    hh = "%02d" % run_dt.hour
-    lead3 = "%03d" % lead
+    run_iso = run_dt.strftime("%Y-%m-%dT%H%%3A00")
+    step_str = "PT%03dH00M.grib2" % lead
     out = {}
     jobs = []
 
     def get_sfc(var, key):
-        url = ("%s/%s/%s/icon-eu_europe_regular-lat-lon_single-level_%s_%s_%s"
-               ".grib2.bz2" % (BASE_URL, hh, var, day, lead3, var.upper()))
+        url = "%s/%s/r/%s/s/%s" % (BASE_URL, var.upper(), run_iso, step_str)
         try:
             data = _fetch(url)
-            res = _decode_grib(data)
+            res = _decode_grib_1d(data)
             if res is not None:
                 out[key] = res
         except Exception:
             pass
 
     def get_pl(var, key, level):
-        # Deux patterns : fichier par niveau (_850_t) ou fichier tous niveaux (_t)
-        patterns = [
-            "%s/%s/%s/icon-eu_europe_regular-lat-lon_pressure-level_%s_%s_%d_%s"
-            ".grib2.bz2" % (BASE_URL, hh, var, day, lead3, level, var.upper()),
-            "%s/%s/%s/icon-eu_europe_regular-lat-lon_pressure-level_%s_%s_%s"
-            ".grib2.bz2" % (BASE_URL, hh, var, day, lead3, var.upper()),
-        ]
-        for url in patterns:
-            try:
-                data = _fetch(url)
-                res = _decode_grib(data, want_level=level)
-                if res is not None:
-                    out[key] = res
-                    return
-            except Exception:
-                continue
+        url = "%s/%s/lvt1/100/lv1/%d/r/%s/s/%s" % (BASE_URL, var.upper(), level * 100, run_iso, step_str)
+        try:
+            data = _fetch(url)
+            res = _decode_grib_1d(data, want_level=level)
+            if res is not None:
+                out[key] = res
+        except Exception:
+            pass
 
     if light:
-        # Échauffement : seulement la rafale et la pluie cumulée
         for var, key in (("vmax_10m", "GUST"), ("tot_prec", "APCP")):
             jobs.append((get_sfc, (var, key)))
     else:
@@ -237,23 +247,23 @@ def collect_lead(run_dt, lead, light=False, fields_cache=None):
                 f.result()
             except Exception:
                 pass
+    if fields_cache is not None and out:
+        fields_cache[lead] = out
     return out
 
 
-def warmup_from_cached(cached, domain, state):
+def warmup_from_cached(cached, run_dt, domain, state):
     gust = cached.get("GUST")
     apcp = cached.get("APCP")
     if gust is not None:
-        val, lat, lon = gust
-        g = domain.regrid(val * 3.6, lat, lon)
+        g = _regrid_icon(gust * 3.6, run_dt, domain)
         if g is not None:
             state["max_gust"] = (g.copy() if state["max_gust"] is None
                                  else np.maximum(state["max_gust"], g))
     if apcp is not None:
-        val, lat, lon = apcp
-        a = domain.regrid(val, lat, lon)
+        a = _regrid_icon(apcp, run_dt, domain)
         if a is not None:
-            state["cum_precip"] = a  # tot_prec ICON = cumul depuis le début du run
+            state["cum_precip"] = a
     return state
 
 
@@ -264,18 +274,13 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
             "files": {},
             "probes": {}}
 
-    def regrid(field, convert=None):
-        if field is None:
+    def regrid(val_1d, convert=None):
+        if val_1d is None:
             return None
-        val, lat, lon = field
-        if convert is not None:
-            val = convert(val)
+        v = convert(val_1d) if convert is not None else val_1d
         try:
-            return domain.regrid(val, lat, lon)
+            return _regrid_icon(v, run_dt, domain)
         except MemoryError:
-            # MemoryError hérite de Exception mais PAS de RuntimeError : sans
-            # ce garde-fou il remontait jusqu'à run_all et tuait le rendu du
-            # second domaine (Europe rendu, France jamais produit).
             log("!! regrid(%s) : mémoire insuffisante — couche ignorée" % domain.name)
             return None
 
@@ -396,7 +401,7 @@ def render_lead_par(fields, lead, run_dt, domain, out_dir):
 
     snod = fields.get("SNOD")
     if snod is not None:
-        save("neige_au_sol", regrid(snod, lambda v: v * 100.0))
+        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 90.0), np.minimum(v * 100.0, 300.0), 0.0)))
 
     return step, gust_g, apcp_g
 
@@ -410,7 +415,7 @@ def _save_cumulative(out_dir, name, data, lead, step):
     step["probes"][name] = "maps/values/%s/%03d.hkv.gz" % (name, lead)
 
 
-def _apply_cumulative(state, out_dir, lead, step, gust_g, apcp_g):
+def _apply_cumulative(state, out_dir, lead, step, gust_g, apcp_g, domain=None, has_fields=True):
     if gust_g is not None:
         if state.get("max_gust") is None:
             state["max_gust"] = gust_g.copy()
@@ -427,8 +432,10 @@ def _apply_cumulative(state, out_dir, lead, step, gust_g, apcp_g):
             _save_cumulative(out_dir, "pluie_1h", np.zeros_like(apcp_g), lead, step)
         state["tp_prev"] = apcp_g
         _save_cumulative(out_dir, "pluie_cumul", apcp_g, lead, step)
-    elif lead == 0:
-        zero_p = np.zeros((FRANCE.height, FRANCE.width), dtype=np.float32)
+    elif lead == 0 and has_fields:
+        h = domain.height if domain is not None else FRANCE.height
+        w = domain.width if domain is not None else FRANCE.width
+        zero_p = np.zeros((h, w), dtype=np.float32)
         _save_cumulative(out_dir, "pluie_1h", zero_p, lead, step)
         _save_cumulative(out_dir, "pluie_cumul", zero_p, lead, step)
         state["tp_prev"] = zero_p
@@ -456,12 +463,16 @@ def render_domain(all_fields, run_dt, domain, out_dir, model_label, resolution,
     steps = []
     n_ok = 0
     for lh in leads:
-        step, gust_g, apcp_g = render_lead_par(all_fields[lh], lh, run_dt,
-                                               domain, out_dir)
-        _apply_cumulative(state, out_dir, lh, step, gust_g, apcp_g)
-        steps.append(step)
-        n_ok += 1
-        log("  H+%03d OK (%d couches)" % (lh, len(step["files"])))
+        f_lh = all_fields[lh]
+        if not f_lh:
+            log("!! H+%03d vide (0 champs), ignoré" % lh)
+            continue
+        step, gust_g, apcp_g = render_lead_par(f_lh, lh, run_dt, domain, out_dir)
+        _apply_cumulative(state, out_dir, lh, step, gust_g, apcp_g, domain=domain, has_fields=bool(f_lh))
+        if step["files"]:
+            steps.append(step)
+            n_ok += 1
+            log("  H+%03d OK (%d couches)" % (lh, len(step["files"])))
 
     if n_ok == 0:
         raise RuntimeError("Aucune échéance rendue pour ICON-EU (%s)" % out_dir)
@@ -489,15 +500,15 @@ def run_all(max_hours=MAX_LEAD, domain="europe", lead_min=0, lead_max=None):
         log("Aucune échéance dans l'intervalle [%s, %s]" % (lead_min, lead_max))
         return
 
-    # Échauffement cumulatif : échéances antérieures (GUST + tot_prec UNIQUEMENT,
-    # mode léger — pas les 16 autres variables, sinon coût énorme en re-téléchargements)
-    state_warm = {"max_gust": None, "cum_precip": None}
+    # Préchargement unique de la grille icosaédrique CLAT/CLON
+    _get_icon_grid(run_dt)
+
+    # Échauffement cumulatif (téléchargé 1 seule fois dans warm_cache, partagé Europe + France)
     prior = [lh for lh in all_leads if lh < lead_min]
-    target_domain = FRANCE if domain == "france" else EUROPE
+    warm_cache = {}
     for lh in prior:
         try:
-            fields = collect_lead(run_dt, lh, light=True)
-            warmup_from_cached(fields, target_domain, state_warm)
+            collect_lead(run_dt, lh, light=True, fields_cache=warm_cache)
         except Exception:
             pass
 
@@ -510,15 +521,6 @@ def run_all(max_hours=MAX_LEAD, domain="europe", lead_min=0, lead_max=None):
             log("!! H+%03d ignoré (%s)" % (lh, e))
 
     base = os.path.join(BASE_DIR, "output")
-    # --domain both : les GRIB ne sont téléchargés qu'une fois (fields_cache
-    # = all_fields alimenté au fil de l'eau ci-dessus), puis reprojetés sur
-    # les deux grilles. C'est ce mode qui est requis par le workflow ICON-EU :
-    # l'interface expose « ICON-EU Europe » ET « ICON-EU France ».
-    #
-    # ⚠️ Chaque domaine a SA PROPRE étape d'échauffement (state_warm) : cet
-    # état contient des champs DÉJÀ reprojetés sur la grille du domaine
-    # (max_gust, cum_precip). Le partager entre Europe et France mélangeait
-    # deux grilles 2200×1640 différentes → cumuls faux sur le 2e domaine.
     for dom_key, dom_name, dom_obj, dom_label in (
         ("europe", "icon_eu", EUROPE, "ICON-EU 7 km Europe"),
         ("france", "icon_eu_france", FRANCE, "ICON-EU 7 km France"),
@@ -527,18 +529,13 @@ def run_all(max_hours=MAX_LEAD, domain="europe", lead_min=0, lead_max=None):
             continue
         state_warm = {"max_gust": None, "cum_precip": None}
         for lh in prior:
-            try:
-                fields = collect_lead(run_dt, lh, light=True, fields_cache=all_fields)
-                warmup_from_cached(fields, dom_obj, state_warm)
-            except Exception:
-                pass
+            if lh in warm_cache:
+                warmup_from_cached(warm_cache[lh], run_dt, dom_obj, state_warm)
         render_domain(all_fields, run_dt, dom_obj,
                       os.path.join(base, dom_name, "maps"),
                       dom_label, "7 km (~0.0625°)",
                       lead_min=lead_min, lead_max=lead_max,
                       init_state=state_warm)
-        # Libère la mémoire entre les deux domaines (les tableaux reprojetés
-        # 2200×1640 des 73 échéances ne servent qu'à un domaine).
         import gc
         gc.collect()
     print("[ICON] Pipeline terminé avec succès.", flush=True)
