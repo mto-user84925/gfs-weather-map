@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Planche Journalière 24h — Météo-Climat Pro</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: rgba(13, 21, 38, 0.92);
+    --card: #0d1526;
+    --border: rgba(255, 255, 255, 0.12);
+    --accent: #00d2ff;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .topbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .logo-btn img { height: 26px; width: auto; display: block; }
+  .logo-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.4px;
+  }
+  .page-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .run-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  select, .btn {
+    background: rgba(15, 23, 42, 0.95);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  select:hover, .btn:hover { border-color: var(--accent); background: rgba(0, 210, 255, 0.12); }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #00b4d8);
+    border-color: rgba(0, 210, 255, 0.6);
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-active {
+    background: rgba(0, 210, 255, 0.22);
+    border-color: var(--accent);
+    color: #e0f7ff;
+  }
+  .days-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  .day-tab {
+    flex: 0 0 auto;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.2;
+    min-width: 84px;
+    transition: all 0.15s;
+  }
+  .day-tab:hover { border-color: var(--accent); color: var(--text); }
+  .day-tab.active {
+    background: rgba(0, 210, 255, 0.18);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.35);
+  }
+  .day-tab .day-j { font-size: 10px; opacity: 0.78; font-weight: 700; color: var(--accent); }
+  .grid-wrap {
+    max-width: 1760px;
+    margin: 16px auto 0;
+    padding: 0 14px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cards-grid.compare-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 1180px) {
+    .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .cards-grid, .cards-grid.compare-mode { grid-template-columns: 1fr; }
+  }
+  .map-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .card-head {
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.02);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2200 / 1640;
+    background: #0a101d;
+    cursor: zoom-in;
+    overflow: hidden;
+  }
+  .canvas-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .card-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--muted);
+    background: rgba(7, 11, 20, 0.72);
+    pointer-events: none;
+  }
+  .card-status.hidden { display: none; }
+  .card-legend {
+    padding: 6px 10px 8px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .legend-bar {
+    height: 8px;
+    border-radius: 4px;
+    width: 100%;
+  }
+  .legend-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Modal zoom plein écran */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: rgba(4, 7, 14, 0.9);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal.open { display: flex; }
+  .modal-inner {
+    max-width: 96vw;
+    max-height: 94vh;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-head {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .modal-img {
+    max-width: 92vw;
+    max-height: 82vh;
+    object-fit: contain;
+    display: block;
+    background: #070b14;
+  }
+  .compare-layer-wrap { display: none; }
+  .compare-layer-wrap.visible { display: inline-flex; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-row">
+    <div class="brand-group">
+      <button type="button" id="btn-logo" class="logo-btn" title="Basculer Météo-Climat Pro ⟷ Monsieur Météo">
+        <img id="img-logo" src="logo.png" alt="Météo-Climat Pro">
+        <span id="txt-logo" class="logo-badge">MCP</span>
+      </button>
+      <span class="page-title"><i class="fa-solid fa-table-cells-large" style="color:#00d2ff;"></i> Planche Journalière 24h</span>
+      <span id="run-info" class="run-pill">Chargement…</span>
+    </div>
+    <div class="controls">
+      <a href="index.html" class="btn" title="Retour à la carte interactive"><i class="fa-solid fa-map"></i> Carte interactive</a>
+      <select id="sel-zone" aria-label="Zone géographique">
+        <optgroup label="🇫🇷 France &amp; Régions">
+          <option value="france" selected>🇫🇷 France Entière</option>
+          <option value="hdf">🏘️ Hauts-de-France</option>
+          <option value="normandie">🍏 Normandie</option>
+          <option value="idf">🗼 Île-de-France</option>
+          <option value="grandest">🥨 Grand Est</option>
+          <option value="bretagne">⛵ Bretagne</option>
+          <option value="pdl">⚓ Pays de la Loire</option>
+          <option value="cvl">🏰 Centre-Val de Loire</option>
+          <option value="bfc">🍇 Bourgogne-Franche-Comté</option>
+          <option value="naq">🌊 Nouvelle-Aquitaine</option>
+          <option value="ara">⛰️ Auvergne-Rhône-Alpes</option>
+          <option value="occitanie">🌞 Occitanie</option>
+          <option value="paca">☀️ PACA</option>
+          <option value="corse">🏝️ Corse</option>
+        </optgroup>
+        <optgroup label="🇪🇺 Europe">
+          <option value="europe">🇪🇺 Europe Entière</option>
+        </optgroup>
+      </select>
+      <select id="sel-model" aria-label="Modèle météo">
+        <option value="meteo_climat_pro" selected>🏆 Météo-Climat Pro</option>
+        <option value="arpege">🇫🇷 ARPEGE</option>
+        <option value="icon_eu">🇩🇪 ICON-EU</option>
+        <option value="gfs">🇺🇸 GFS</option>
+        <option value="ifs">🇪🇺 ECMWF IFS</option>
+        <option value="aifs">🤖 ECMWF AIFS (IA)</option>
+      </select>
+      <button type="button" id="btn-compare" class="btn" title="Comparer 4 modèles sur un même paramètre">
+        <i class="fa-solid fa-code-compare"></i> Comparer 4 modèles
+      </button>
+      <span id="compare-layer-wrap" class="compare-layer-wrap">
+        <select id="sel-compare-layer" aria-label="Paramètre à comparer">
+          <option value="pluie_24h" selected>🌧️ Cumul Pluie 24h</option>
+          <option value="rafales_max_24h">💨 Rafales Max 24h</option>
+          <option value="temperature_max_24h">🌡️ Tx Max 24h</option>
+          <option value="temperature_min_24h">❄️ Tn Min 24h</option>
+          <option value="mucape_max_24h">⛈️ Orages MUCAPE 24h</option>
+          <option value="neige_24h">🌨️ Neige 24h</option>
+        </select>
+      </span>
+      <button type="button" id="btn-zip" class="btn btn-primary" title="Télécharger toutes les cartes affichées en ZIP">
+        <i class="fa-solid fa-file-zipper"></i> Tout télécharger (ZIP)
+      </button>
+    </div>
+  </div>
+  <div id="days-bar" class="days-bar" role="tablist" aria-label="Choix du jour"></div>
+</header>
+
+<main class="grid-wrap">
+  <div id="cards-grid" class="cards-grid"></div>
+</main>
+
+<div id="zoom-modal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-inner">
+    <div class="modal-head">
+      <strong id="modal-title">Carte HD</strong>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="modal-dl" class="btn btn-primary"><i class="fa-solid fa-download"></i> PNG HD</button>
+        <button type="button" id="modal-close" class="btn"><i class="fa-solid fa-xmark"></i> Fermer</button>
+      </div>
+    </div>
+    <img id="modal-img" class="modal-img" alt="Aperçu HD">
+  </div>
+</div>
+
+<script src="js/palettes.js?v=20261229-syn1"></script>
+<script src="js/regions.js?v=20261229-syn1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var LAYERS_24H = [
+    { key: 'temperature_min_24h', title: 'Températures minimales (Tn 24h)', icon: '❄️', palette: 'temperature', unit: '°C' },
+    { key: 'temperature_max_24h', title: 'Températures maximales (Tx 24h)', icon: '🌡️', palette: 'temperature', unit: '°C' },
+    { key: 'pluie_24h',           title: 'Cumul de pluie 24h',              icon: '🌧️', palette: 'pluie_24h',   unit: 'mm' },
+    { key: 'rafales_max_24h',     title: 'Rafales maximales 24h',           icon: '💨', palette: 'rafales',     unit: 'km/h' },
+    { key: 'mucape_max_24h',      title: 'Risque orageux (MUCAPE 24h)',     icon: '⛈️', palette: 'mucape',      unit: 'J/kg' },
+    { key: 'neige_24h',           title: 'Neige max 24h',                   icon: '🌨️', palette: 'neige_au_sol',unit: 'cm' }
+  ];
+
+  var MODEL_LABELS = {
+    meteo_climat_pro: 'Météo-Climat Pro',
+    arpege: 'ARPEGE',
+    icon_eu: 'ICON-EU',
+    gfs: 'GFS',
+    ifs: 'ECMWF IFS',
+    aifs: 'ECMWF AIFS'
+  };
+
+  var COMPARE_MODELS = ['meteo_climat_pro', 'arpege', 'gfs', 'ifs'];
+
+  var REGION_CFG = {
+    europe:    { domain: 'eu', label: 'Europe Entière',          reset: true },
+    france:    { domain: 'fr', label: 'France Entière',          reset: true },
+    hdf:       { domain: 'fr', label: 'Hauts-de-France',         lat: 49.85, lon: 2.82,  scale: 2.65, rKey: 'hdf' },
+    normandie: { domain: 'fr', label: 'Normandie',               lat: 48.95, lon: -0.07, scale: 2.85, rKey: 'normandie' },
+    idf:       { domain: 'fr', label: 'Île-de-France',           lat: 48.65, lon: 2.50,  scale: 4.20, rKey: 'ile-de-france' },
+    grandest:  { domain: 'fr', label: 'Grand Est',               lat: 48.65, lon: 5.80,  scale: 2.25, rKey: 'grand-est' },
+    bretagne:  { domain: 'fr', label: 'Bretagne',                lat: 48.00, lon: -3.08, scale: 2.80, rKey: 'bretagne' },
+    pdl:       { domain: 'fr', label: 'Pays de la Loire',        lat: 47.30, lon: -0.85, scale: 2.75, rKey: 'pdl' },
+    cvl:       { domain: 'fr', label: 'Centre-Val de Loire',     lat: 47.45, lon: 1.60,  scale: 2.55, rKey: 'cvl' },
+    bfc:       { domain: 'fr', label: 'Bourgogne-Franche-Comté', lat: 47.10, lon: 5.00,  scale: 2.65, rKey: 'bfc' },
+    naq:       { domain: 'fr', label: 'Nouvelle-Aquitaine',      lat: 44.95, lon: 0.40,  scale: 1.85, rKey: 'naq' },
+    ara:       { domain: 'fr', label: 'Auvergne-Rhône-Alpes',    lat: 45.30, lon: 4.65,  scale: 2.25, rKey: 'ara' },
+    occitanie: { domain: 'fr', label: 'Occitanie',               lat: 43.50, lon: 2.25,  scale: 2.25, rKey: 'occitanie' },
+    paca:      { domain: 'fr', label: 'PACA',                    lat: 43.85, lon: 6.00,  scale: 2.85, rKey: 'paca' },
+    corse:     { domain: 'fr', label: 'Corse',                   lat: 42.10, lon: 9.05,  scale: 4.20, rKey: 'corse' }
+  };
+
+  var state = {
+    zone: 'france',
+    model: 'meteo_climat_pro',
+    compare: false,
+    compareLayer: 'pluie_24h',
+    selectedLead: 24,
+    logoMode: 'mcp',
+    manifests: {},
+    imgCache: {},
+    renderedCards: []
+  };
+
+  var $zone = document.getElementById('sel-zone');
+  var $model = document.getElementById('sel-model');
+  var $btnCompare = document.getElementById('btn-compare');
+  var $compareWrap = document.getElementById('compare-layer-wrap');
+  var $compareLayer = document.getElementById('sel-compare-layer');
+  var $daysBar = document.getElementById('days-bar');
+  var $grid = document.getElementById('cards-grid');
+  var $runInfo = document.getElementById('run-info');
+  var $modal = document.getElementById('zoom-modal');
+  var $modalImg = document.getElementById('modal-img');
+  var $modalTitle = document.getElementById('modal-title');
+  var $modalDl = document.getElementById('modal-dl');
+  var currentModalCard = null;
+
+  function modelFolder(baseModel, domain) {
+    return domain === 'fr' ? (baseModel + '_france') : baseModel;
+  }
+
+  function mercatorY(lat) {
+    var r = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+    return Math.log(Math.tan(Math.PI / 4 + r / 2));
+  }
+
+  function projectUV(lat, lon, bounds) {
+    if (bounds && bounds.projection === 'lambert') {
+      var r1 = (Number(bounds.lat1) || 30) * Math.PI / 180;
+      var r2 = (Number(bounds.lat2) || 60) * Math.PI / 180;
+      var r0 = (Number(bounds.lat0) || 50) * Math.PI / 180;
+      var l0 = (Number(bounds.lon0) || -5) * Math.PI / 180;
+      var n = Math.log(Math.cos(r1) / Math.cos(r2)) / Math.log(Math.tan(Math.PI / 4 + r2 / 2) / Math.tan(Math.PI / 4 + r1 / 2));
+      var F = (Math.cos(r1) * Math.pow(Math.tan(Math.PI / 4 + r1 / 2), n)) / n;
+      var rho0 = F / Math.pow(Math.tan(Math.PI / 4 + r0 / 2), n);
+      var rho = F / Math.pow(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2), n);
+      var theta = n * ((lon * Math.PI / 180) - l0);
+      var x = rho * Math.sin(theta);
+      var y = rho0 - rho * Math.cos(theta);
+      return {
+        u: (x - Number(bounds.x_min)) / (Number(bounds.x_max) - Number(bounds.x_min)),
+        v: (Number(bounds.y_max) - y) / (Number(bounds.y_max) - Number(bounds.y_min))
+      };
+    }
+    var b = bounds || { south: 39.5, west: -8.5, north: 52.5, east: 13.5 };
+    var ny = mercatorY(Number(b.north));
+    var sy = mercatorY(Number(b.south));
+    return {
+      u: (lon - Number(b.west)) / (Number(b.east) - Number(b.west)),
+      v: (ny - mercatorY(lat)) / (ny - sy)
+    };
+  }
+
+  function loadImage(url) {
+    if (state.imgCache[url]) return state.imgCache[url];
+    var p = new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Image introuvable: ' + url)); };
+      img.src = url;
+    });
+    state.imgCache[url] = p;
+    return p;
+  }
+
+  function getManifest(folder) {
+    if (state.manifests[folder]) return state.manifests[folder];
+    var url = 'output/' + folder + '/maps/index.json?t=' + Math.floor(Date.now() / 300000);
+    var p = fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+    state.manifests[folder] = p;
+    return p;
+  }
+
+  function formatDayLabel(isoStr, lead) {
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return { top: 'J+' + Math.round(lead / 24), sub: 'H+' + lead };
+    // Le cumul 24h à valid_time couvre les 24h précédentes → on affiche le jour central (-12h)
+    var mid = new Date(d.getTime() - 12 * 3600 * 1000);
+    var jours = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+    var dd = String(mid.getDate()).padStart(2, '0');
+    var mm = String(mid.getMonth() + 1).padStart(2, '0');
+    return {
+      top: 'J+' + Math.round(lead / 24),
+      sub: jours[mid.getDay()] + ' ' + dd + '/' + mm,
+      full: jours[mid.getDay()] + ' ' + dd + '/' + mm + '/' + mid.getFullYear()
+    };
+  }
+
+  function getPalette(key) {
+    var P = window.AMFM_PALETTES || window.PALETTES || {};
+    return P[key] || P.temperature || null;
+  }
+
+  function buildLegendCSS(pal) {
+    if (!pal || !pal.stops || !pal.stops.length) return 'linear-gradient(90deg,#1e3a8a,#38bdf8,#facc15,#ef4444)';
+    var minV = pal.stops[0].value;
+    var maxV = pal.stops[pal.stops.length - 1].value;
+    var span = Math.max(1e-6, maxV - minV);
+    var parts = pal.stops.map(function (s) {
+      var pct = ((s.value - minV) / span * 100).toFixed(1);
+      return s.color + ' ' + pct + '%';
+    });
+    return 'linear-gradient(90deg,' + parts.join(',') + ')';
+  }
+
+  function getCitiesForZone(zoneKey) {
+    var R = window.Europe1Regions || {};
+    if (zoneKey === 'europe') return (R.europe && R.europe.cities) ? R.europe.cities : [];
+    if (zoneKey === 'france') return (R.france && R.france.cities) ? R.france.cities.slice(0, 22) : [];
+    var rKey = REGION_CFG[zoneKey] && REGION_CFG[zoneKey].rKey;
+    return (rKey && R[rKey] && R[rKey].cities) ? R[rKey].cities.slice(0, 16) : [];
+  }
+
+  function computeCrop(zoneCfg, bounds, W, H) {
+    if (!zoneCfg || zoneCfg.reset) return { sx: 0, sy: 0, sw: W, sh: H };
+    var uv = projectUV(zoneCfg.lat, zoneCfg.lon, bounds);
+    var sc = zoneCfg.scale || 2.5;
+    var sw = W / sc;
+    var sh = H / sc;
+    var sx = Math.max(0, Math.min(W - sw, uv.u * W - sw / 2));
+    var sy = Math.max(0, Math.min(H - sh, uv.v * H - sh / 2));
+    return { sx: sx, sy: sy, sw: sw, sh: sh };
+  }
+
+  function drawCardCanvas(canvas, opts, forExport) {
+    var W = forExport ? 1650 : 1100;
+    var H = forExport ? 1230 : 820;
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(0, 0, W, H);
+
+    var srcW = opts.fondImg.naturalWidth || 2200;
+    var srcH = opts.fondImg.naturalHeight || 1640;
+    var crop = computeCrop(opts.zoneCfg, opts.bounds, srcW, srcH);
+
+    // 1. Fond + Dalle météo + Frontières
+    ctx.drawImage(opts.fondImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+    if (opts.dataImg) {
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(opts.dataImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+      ctx.globalAlpha = 1.0;
+    }
+    if (opts.bordersImg) {
+      ctx.drawImage(opts.bordersImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+    }
+
+    // 2. Villes principales
+    var cities = getCitiesForZone(state.zone);
+    var fontSize = forExport ? 18 : 13;
+    ctx.font = '700 ' + fontSize + 'px -apple-system, Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    cities.forEach(function (c) {
+      var uv = projectUV(c.lat, c.lon, opts.bounds);
+      var rx = (uv.u * srcW - crop.sx) / crop.sw * W;
+      var ry = (uv.v * srcH - crop.sy) / crop.sh * H;
+      if (rx < 36 || rx > W - 36 || ry < 48 || ry > H - 48) return;
+      ctx.beginPath();
+      ctx.arc(rx, ry, forExport ? 3.5 : 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.lineWidth = forExport ? 4 : 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(c.name, rx, ry - (forExport ? 6 : 4));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(c.name, rx, ry - (forExport ? 6 : 4));
+    });
+
+    // 3. Incrustation titre + date + logo si export HD
+    if (forExport) {
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+      ctx.fillRect(0, 0, W, 74);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 28px -apple-system, Segoe UI, Arial, sans-serif';
+      ctx.fillText(opts.title + ' — ' + opts.zoneCfg.label, 24, 28);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '600 18px -apple-system, Segoe UI, Arial, sans-serif';
+      ctx.fillText(opts.modelLabel + '  •  ' + opts.dayFull + '  •  Run ' + opts.runShort, 24, 56);
+
+      if (opts.logoImg) {
+        var lh = 52;
+        var lw = (opts.logoImg.naturalWidth / Math.max(1, opts.logoImg.naturalHeight)) * lh;
+        ctx.drawImage(opts.logoImg, W - lw - 20, 11, lw, lh);
+      }
+
+      // Barre de légende en bas
+      var pal = getPalette(opts.paletteKey);
+      if (pal && pal.stops && pal.stops.length) {
+        var lx = 24, ly = H - 46, lwBar = 460, lhBar = 16;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.84)';
+        ctx.fillRect(lx - 10, ly - 10, lwBar + 20, 46);
+        var grad = ctx.createLinearGradient(lx, 0, lx + lwBar, 0);
+        var minV = pal.stops[0].value;
+        var maxV = pal.stops[pal.stops.length - 1].value;
+        var span = Math.max(1e-6, maxV - minV);
+        pal.stops.forEach(function (s) {
+          grad.addColorStop(Math.max(0, Math.min(1, (s.value - minV) / span)), s.color);
+        });
+        ctx.fillStyle = grad;
+        ctx.fillRect(lx, ly, lwBar, lhBar);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 14px -apple-system, Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(minV + ' ' + opts.unit, lx, ly + lhBar + 14);
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.round((minV + maxV) / 2) + ' ' + opts.unit, lx + lwBar / 2, ly + lhBar + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText(maxV + ' ' + opts.unit, lx + lwBar, ly + lhBar + 14);
+      }
+    }
+  }
+
+  function renderDaysBar(manifest) {
+    var steps24 = (manifest.steps || []).filter(function (s) {
+      return s.lead_hour > 0 && s.lead_hour % 24 === 0 && s.files && (s.files.pluie_24h || s.files.temperature_max_24h || s.files.rafales_max_24h);
+    });
+    if (!steps24.length) {
+      $daysBar.innerHTML = '<span style="color:#f87171;font-size:12px;">Aucune synthèse 24h trouvée pour ce modèle.</span>';
+      return null;
+    }
+    var hasSelected = steps24.some(function (s) { return s.lead_hour === state.selectedLead; });
+    if (!hasSelected) state.selectedLead = steps24[0].lead_hour;
+
+    $daysBar.innerHTML = '';
+    steps24.forEach(function (s) {
+      var lbl = formatDayLabel(s.valid_time, s.lead_hour);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-tab' + (s.lead_hour === state.selectedLead ? ' active' : '');
+      btn.innerHTML = '<span class="day-j">' + lbl.top + '</span><span>' + lbl.sub + '</span>';
+      btn.addEventListener('click', function () {
+        state.selectedLead = s.lead_hour;
+        renderAll();
+      });
+      $daysBar.appendChild(btn);
+    });
+    return steps24.find(function (s) { return s.lead_hour === state.selectedLead; });
+  }
+
+  function buildCardDOM(item, idx) {
+    var pal = getPalette(item.paletteKey);
+    var minV = pal && pal.stops ? pal.stops[0].value : 0;
+    var maxV = pal && pal.stops ? pal.stops[pal.stops.length - 1].value : 100;
+    var midV = Math.round((minV + maxV) / 2);
+
+    var card = document.createElement('article');
+    card.className = 'map-card';
+    card.innerHTML =
+      '<div class="card-head">' +
+        '<div>' +
+          '<div class="card-title"><span>' + item.icon + '</span><span>' + item.title + '</span></div>' +
+          '<div class="card-sub">' + item.subtitle + '</div>' +
+        '</div>' +
+        '<div class="card-actions">' +
+          '<button type="button" class="icon-btn btn-dl" title="Télécharger PNG HD"><i class="fa-solid fa-download"></i> PNG</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="canvas-box">' +
+        '<canvas></canvas>' +
+        '<div class="card-status">Chargement…</div>' +
+      '</div>' +
+      '<div class="card-legend">' +
+        '<div class="legend-bar" style="background:' + buildLegendCSS(pal) + ';"></div>' +
+        '<div class="legend-ticks"><span>' + minV + ' ' + item.unit + '</span><span>' + midV + ' ' + item.unit + '</span><span>' + maxV + ' ' + item.unit + '</span></div>' +
+      '</div>';
+
+    var canvas = card.querySelector('canvas');
+    var statusEl = card.querySelector('.card-status');
+    var dlBtn = card.querySelector('.btn-dl');
+    var box = card.querySelector('.canvas-box');
+
+    var record = { item: item, canvas: canvas, statusEl: statusEl, opts: null };
+    state.renderedCards[idx] = record;
+
+    function exportPNG() {
+      if (!record.opts) return;
+      var tmp = document.createElement('canvas');
+      drawCardCanvas(tmp, record.opts, true);
+      var a = document.createElement('a');
+      a.download = item.filename + '.png';
+      a.href = tmp.toDataURL('image/png');
+      a.click();
+    }
+
+    dlBtn.addEventListener('click', function (e) { e.stopPropagation(); exportPNG(); });
+    box.addEventListener('click', function () {
+      if (!record.opts) return;
+      var tmp = document.createElement('canvas');
+      drawCardCanvas(tmp, record.opts, true);
+      $modalTitle.textContent = item.title + ' — ' + item.subtitle;
+      $modalImg.src = tmp.toDataURL('image/png');
+      currentModalCard = record;
+      $modal.classList.add('open');
+    });
+
+    return card;
+  }
+
+  function renderAll() {
+    var zoneCfg = REGION_CFG[state.zone] || REGION_CFG.france;
+    var domain = zoneCfg.domain;
+    var primaryFolder = modelFolder(state.model, domain);
+    state.renderedCards = [];
+    $grid.className = 'cards-grid' + (state.compare ? ' compare-mode' : '');
+
+    getManifest(primaryFolder).then(function (manifest) {
+      var runShort = (manifest.run_time || '').replace('T', ' ').slice(0, 16) + ' UTC';
+      $runInfo.textContent = (MODEL_LABELS[state.model] || state.model) + ' • Run ' + runShort;
+
+      var activeStep = renderDaysBar(manifest);
+      if (!activeStep) { $grid.innerHTML = ''; return; }
+
+      var dayInfo = formatDayLabel(activeStep.valid_time, activeStep.lead_hour);
+      var logoSrc = state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png';
+      var logoPromise = loadImage(logoSrc).catch(function () { return null; });
+
+      var items = [];
+      if (!state.compare) {
+        LAYERS_24H.forEach(function (L) {
+          items.push({
+            folder: primaryFolder,
+            modelLabel: MODEL_LABELS[state.model] || state.model,
+            layerKey: L.key,
+            paletteKey: L.palette,
+            title: L.title,
+            icon: L.icon,
+            unit: L.unit,
+            subtitle: zoneCfg.label + ' • ' + dayInfo.full,
+            filename: state.model + '_' + state.zone + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
+          });
+        });
+      } else {
+        var L = LAYERS_24H.find(function (x) { return x.key === state.compareLayer; }) || LAYERS_24H[2];
+        COMPARE_MODELS.forEach(function (mKey) {
+          items.push({
+            folder: modelFolder(mKey, domain),
+            modelLabel: MODEL_LABELS[mKey] || mKey,
+            layerKey: L.key,
+            paletteKey: L.palette,
+            title: (MODEL_LABELS[mKey] || mKey) + ' — ' + L.title,
+            icon: L.icon,
+            unit: L.unit,
+            subtitle: zoneCfg.label + ' • ' + dayInfo.full,
+            filename: mKey + '_' + state.zone + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
+          });
+        });
+      }
+
+      $grid.innerHTML = '';
+      items.forEach(function (item, idx) {
+        $grid.appendChild(buildCardDOM(item, idx));
+        Promise.all([getManifest(item.folder), logoPromise]).then(function (res) {
+          var m = res[0];
+          var logoImg = res[1];
+          var step = (m.steps || []).find(function (s) { return s.lead_hour === state.selectedLead; });
+          var relPath = step && step.files ? step.files[item.layerKey] : null;
+          var rec = state.renderedCards[idx];
+          if (!rec) return;
+          if (!relPath) {
+            rec.statusEl.textContent = 'Échéance non disponible pour ' + item.modelLabel;
+            return;
+          }
+          var base = 'output/' + item.folder + '/';
+          Promise.all([
+            loadImage(base + 'maps/fond.webp'),
+            loadImage(base + relPath),
+            loadImage(base + 'maps/frontieres.svg').catch(function () { return null; })
+          ]).then(function (imgs) {
+            var mRun = (m.run_time || '').replace('T', ' ').slice(0, 16) + ' UTC';
+            rec.opts = {
+              fondImg: imgs[0],
+              dataImg: imgs[1],
+              bordersImg: imgs[2],
+              logoImg: logoImg,
+              bounds: m.bounds,
+              zoneCfg: zoneCfg,
+              title: item.title,
+              modelLabel: item.modelLabel,
+              dayFull: dayInfo.full,
+              runShort: mRun,
+              paletteKey: item.paletteKey,
+              unit: item.unit
+            };
+            drawCardCanvas(rec.canvas, rec.opts, false);
+            rec.statusEl.classList.add('hidden');
+          }).catch(function () {
+            rec.statusEl.textContent = 'Carte indisponible pour cette échéance';
+          });
+        }).catch(function () {
+          var rec = state.renderedCards[idx];
+          if (rec) rec.statusEl.textContent = 'Modèle indisponible';
+        });
+      });
+    }).catch(function (err) {
+      $runInfo.textContent = 'Erreur de chargement';
+      $grid.innerHTML = '<div style="padding:24px;color:#fca5a5;">Impossible de charger le manifeste (' + err.message + ').</div>';
+    });
+  }
+
+  $zone.addEventListener('change', function () { state.zone = $zone.value; renderAll(); });
+  $model.addEventListener('change', function () { state.model = $model.value; renderAll(); });
+  $compareLayer.addEventListener('change', function () { state.compareLayer = $compareLayer.value; renderAll(); });
+  $btnCompare.addEventListener('click', function () {
+    state.compare = !state.compare;
+    $btnCompare.classList.toggle('btn-active', state.compare);
+    $compareWrap.classList.toggle('visible', state.compare);
+    $model.style.display = state.compare ? 'none' : '';
+    renderAll();
+  });
+
+  document.getElementById('btn-logo').addEventListener('click', function () {
+    state.logoMode = state.logoMode === 'mcp' ? 'mm' : 'mcp';
+    document.getElementById('img-logo').src = state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png';
+    document.getElementById('txt-logo').textContent = state.logoMode === 'mm' ? 'MM' : 'MCP';
+    renderAll();
+  });
+
+  document.getElementById('btn-zip').addEventListener('click', function () {
+    if (typeof JSZip === 'undefined') return;
+    var zip = new JSZip();
+    var count = 0;
+    state.renderedCards.forEach(function (rec) {
+      if (!rec || !rec.opts) return;
+      var tmp = document.createElement('canvas');
+      drawCardCanvas(tmp, rec.opts, true);
+      var b64 = tmp.toDataURL('image/png').split(',')[1];
+      zip.file(rec.item.filename + '.png', b64, { base64: true });
+      count++;
+    });
+    if (!count) return;
+    zip.generateAsync({ type: 'blob' }).then(function (blob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'planche_24h_' + state.zone + '_J' + Math.round(state.selectedLead / 24) + '.zip';
+      a.click();
+    });
+  });
+
+  $modalDl.addEventListener('click', function () {
+    if (!currentModalCard || !currentModalCard.opts) return;
+    var tmp = document.createElement('canvas');
+    drawCardCanvas(tmp, currentModalCard.opts, true);
+    var a = document.createElement('a');
+    a.download = currentModalCard.item.filename + '.png';
+    a.href = tmp.toDataURL('image/png');
+    a.click();
+  });
+  document.getElementById('modal-close').addEventListener('click', function () { $modal.classList.remove('open'); });
+  $modal.addEventListener('click', function (e) { if (e.target === $modal) $modal.classList.remove('open'); });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
