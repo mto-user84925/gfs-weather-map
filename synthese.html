@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Planche Journalière 24h — Météo-Climat Pro</title>
+<title>Planche Journalière 24h & Animations — Météo-Climat Pro</title>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
 <style>
   :root {
+    color-scheme: dark;
     --bg: #070b14;
-    --surface: rgba(13, 21, 38, 0.92);
+    --surface: rgba(13, 21, 38, 0.94);
     --card: #0d1526;
-    --border: rgba(255, 255, 255, 0.12);
+    --border: rgba(255, 255, 255, 0.13);
     --accent: #00d2ff;
     --text: #f8fafc;
     --muted: #94a3b8;
@@ -35,268 +36,160 @@
     padding: 10px 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .topbar-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     justify-content: space-between;
   }
-  .brand-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  .brand-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .logo-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 4px 8px;
-    cursor: pointer;
-    color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 8px; cursor: pointer; color: var(--text);
   }
   .logo-btn img { height: 26px; width: auto; display: block; }
-  .logo-badge {
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 0.4px;
-  }
-  .page-title {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-  }
+  .logo-badge { font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 0.4px; }
+  .page-title { font-size: 15px; font-weight: 700; }
   .run-pill {
-    font-size: 11px;
-    color: var(--muted);
-    background: rgba(255,255,255,0.05);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 3px 10px;
+    font-size: 11px; color: var(--muted);
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 999px; padding: 3px 10px;
   }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  select, .btn {
-    background: rgba(15, 23, 42, 0.95);
-    color: var(--text);
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  select {
+    color-scheme: dark;
+    background-color: #0f172a;
+    color: #f8fafc;
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 7px 11px;
+    padding: 7px 10px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
   }
-  select:hover, .btn:hover { border-color: var(--accent); background: rgba(0, 210, 255, 0.12); }
+  select:hover, select:focus { border-color: var(--accent); background-color: #162238; outline: none; }
+  select option { background-color: #0f172a; color: #f8fafc; }
+  select optgroup { background-color: #0b1220; color: #94a3b8; font-style: normal; }
+  .btn {
+    background: #0f172a; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: #162238; }
+  .btn:disabled { opacity: 0.55; cursor: wait; }
   .btn-primary {
     background: linear-gradient(135deg, #0284c7, #00b4d8);
-    border-color: rgba(0, 210, 255, 0.6);
-    color: #fff;
+    border-color: rgba(0, 210, 255, 0.6); color: #fff;
   }
-  .btn-primary:hover { filter: brightness(1.1); }
-  .btn-active {
-    background: rgba(0, 210, 255, 0.22);
-    border-color: var(--accent);
-    color: #e0f7ff;
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.1); background: linear-gradient(135deg, #0284c7, #00b4d8); }
+  .btn-gif {
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    border-color: rgba(219, 39, 119, 0.6); color: #fff;
   }
+  .btn-gif:hover:not(:disabled) { filter: brightness(1.1); background: linear-gradient(135deg, #7c3aed, #db2777); }
+  .btn-active { background: rgba(0, 210, 255, 0.22); border-color: var(--accent); color: #e0f7ff; }
+  .gif-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 10px; padding: 6px 10px;
+  }
+  .gif-bar-label { font-size: 12px; font-weight: 700; color: #ddd6fe; display: inline-flex; align-items: center; gap: 6px; }
+  .gif-progress { font-size: 12px; color: #38bdf8; font-weight: 600; }
   .days-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;
     scrollbar-width: thin;
   }
   .day-tab {
-    flex: 0 0 auto;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 12px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1.2;
-    min-width: 84px;
-    transition: all 0.15s;
+    flex: 0 0 auto; background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 12px; color: var(--muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    line-height: 1.2; min-width: 86px; transition: all 0.15s;
   }
   .day-tab:hover { border-color: var(--accent); color: var(--text); }
   .day-tab.active {
-    background: rgba(0, 210, 255, 0.18);
-    border-color: var(--accent);
-    color: #fff;
+    background: rgba(0, 210, 255, 0.18); border-color: var(--accent); color: #fff;
     box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.35);
   }
-  .day-tab .day-j { font-size: 10px; opacity: 0.78; font-weight: 700; color: var(--accent); }
-  .grid-wrap {
-    max-width: 1760px;
-    margin: 16px auto 0;
-    padding: 0 14px;
-  }
-  .cards-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .cards-grid.compare-mode {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (max-width: 1180px) {
-    .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
+  .day-tab .day-j { font-size: 10px; font-weight: 700; color: var(--accent); }
+  .grid-wrap { max-width: 1760px; margin: 14px auto 0; padding: 0 14px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .cards-grid.compare-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1180px) { .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) {
+    .topbar { position: static; padding: 10px 10px; }
     .cards-grid, .cards-grid.compare-mode { grid-template-columns: 1fr; }
   }
   .map-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
     box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   }
   .card-head {
-    padding: 9px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    background: rgba(255,255,255,0.02);
+    padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02);
   }
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .card-sub {
-    font-size: 11px;
-    color: var(--muted);
-    font-weight: 500;
-  }
-  .card-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .card-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .card-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .card-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .icon-btn {
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 4px 8px;
+    font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    flex-shrink: 0; white-space: nowrap;
   }
   .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
   .canvas-box {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 2200 / 1640;
-    background: #0a101d;
-    cursor: zoom-in;
-    overflow: hidden;
+    position: relative; width: 100%; aspect-ratio: 2200 / 1640;
+    background: #0a101d; cursor: zoom-in; overflow: hidden;
   }
-  .canvas-box canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
+  .canvas-box canvas { width: 100%; height: 100%; display: block; }
   .card-status {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    color: var(--muted);
-    background: rgba(7, 11, 20, 0.72);
-    pointer-events: none;
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--muted); background: rgba(7, 11, 20, 0.72); pointer-events: none;
   }
   .card-status.hidden { display: none; }
   .card-legend {
-    padding: 6px 10px 8px;
-    border-top: 1px solid rgba(255,255,255,0.07);
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+    padding: 6px 10px 8px; border-top: 1px solid rgba(255,255,255,0.07);
+    display: flex; flex-direction: column; gap: 3px;
   }
-  .legend-bar {
-    height: 8px;
-    border-radius: 4px;
-    width: 100%;
-  }
+  .legend-bar { height: 8px; border-radius: 4px; width: 100%; }
   .legend-ticks {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
+    display: flex; justify-content: space-between; font-size: 10px;
+    color: var(--muted); font-variant-numeric: tabular-nums;
   }
-  /* Modal zoom plein écran */
   .modal {
-    position: fixed;
-    inset: 0;
-    z-index: 500;
-    background: rgba(4, 7, 14, 0.9);
-    backdrop-filter: blur(8px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
+    position: fixed; inset: 0; z-index: 500; background: rgba(4, 7, 14, 0.9);
+    backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal.open { display: flex; }
   .modal-inner {
-    max-width: 96vw;
-    max-height: 94vh;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    max-width: 96vw; max-height: 94vh; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column;
   }
   .modal-head {
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-    gap: 12px;
+    padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid var(--border); gap: 8px;
   }
-  .modal-img {
-    max-width: 92vw;
-    max-height: 82vh;
-    object-fit: contain;
-    display: block;
-    background: #070b14;
-  }
+  .modal-img { max-width: 92vw; max-height: 82vh; object-fit: contain; display: block; background: #070b14; }
   .compare-layer-wrap { display: none; }
   .compare-layer-wrap.visible { display: inline-flex; }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 600;
+    background: #0f172a; border: 1px solid var(--accent); color: #e0f7ff;
+    padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.45); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -311,7 +204,10 @@
       <span id="run-info" class="run-pill">Chargement…</span>
     </div>
     <div class="controls">
-      <a href="index.html" class="btn" title="Retour à la carte interactive"><i class="fa-solid fa-map"></i> Carte interactive</a>
+      <a href="index.html" class="btn" title="Retour à la carte interactive"><i class="fa-solid fa-map"></i> Carte</a>
+      <a href="https://mto-user84925.github.io/arome-weather-map/synthese.html" target="_blank" rel="noopener" class="btn" title="Planche AROME HD 1,3 km (48h)">
+        <i class="fa-solid fa-bolt" style="color:#facc15;"></i> AROME HD
+      </a>
       <select id="sel-zone" aria-label="Zone géographique">
         <optgroup label="🇫🇷 France &amp; Régions">
           <option value="france" selected>🇫🇷 France Entière</option>
@@ -341,8 +237,13 @@
         <option value="ifs">🇪🇺 ECMWF IFS</option>
         <option value="aifs">🤖 ECMWF AIFS (IA)</option>
       </select>
+      <select id="sel-preset" aria-label="Thème de la planche">
+        <option value="classique" selected>📋 Classique 24h</option>
+        <option value="tempete">💨 Tempête &amp; Synoptique</option>
+        <option value="hiver">❄️ Hiver &amp; Froid</option>
+      </select>
       <button type="button" id="btn-compare" class="btn" title="Comparer 4 modèles sur un même paramètre">
-        <i class="fa-solid fa-code-compare"></i> Comparer 4 modèles
+        <i class="fa-solid fa-code-compare"></i> Comparer 4
       </button>
       <span id="compare-layer-wrap" class="compare-layer-wrap">
         <select id="sel-compare-layer" aria-label="Paramètre à comparer">
@@ -354,11 +255,47 @@
           <option value="neige_24h">🌨️ Neige 24h</option>
         </select>
       </span>
-      <button type="button" id="btn-zip" class="btn btn-primary" title="Télécharger toutes les cartes affichées en ZIP">
-        <i class="fa-solid fa-file-zipper"></i> Tout télécharger (ZIP)
+      <button type="button" id="btn-cities" class="btn btn-active" title="Afficher ou masquer les noms de villes">
+        <i class="fa-solid fa-city"></i> Villes
+      </button>
+      <button type="button" id="btn-board" class="btn" title="Exporter les 6 cartes assemblées en 1 seul PNG HD">
+        <i class="fa-solid fa-image"></i> Planche 6-en-1
+      </button>
+      <button type="button" id="btn-zip" class="btn btn-primary" title="Télécharger toutes les cartes séparées en ZIP">
+        <i class="fa-solid fa-file-zipper"></i> ZIP
       </button>
     </div>
   </div>
+
+  <!-- Barre Animation GIF téléchargeable (24h -> 7 jours) -->
+  <div class="gif-bar">
+    <span class="gif-bar-label"><i class="fa-solid fa-film"></i> Animation GIF :</span>
+    <select id="sel-gif-layer" aria-label="Paramètre de l'animation GIF">
+      <option value="pluie_1h" selected>🌧️ Pluie (évolution)</option>
+      <option value="pluie_cumul">💧 Cumul Pluie (progression)</option>
+      <option value="rafales">💨 Rafales de vent</option>
+      <option value="temperature">🌡️ Température 2 m</option>
+      <option value="mucape">⛈️ Orages (MUCAPE)</option>
+      <option value="neige_au_sol">🌨️ Neige au sol</option>
+      <option value="pression">🧭 Pression niveau mer</option>
+      <option value="pluie_24h">📅 Pluie 24h (jour par jour)</option>
+      <option value="rafales_max_24h">📅 Rafales Max 24h (jour/jour)</option>
+      <option value="temperature_max_24h">📅 Tx Max 24h (jour/jour)</option>
+    </select>
+    <select id="sel-gif-dur" aria-label="Durée de l'animation">
+      <option value="24">24h (J+1)</option>
+      <option value="48" selected>48h (2 jours)</option>
+      <option value="72">72h (3 jours)</option>
+      <option value="96">96h (4 jours)</option>
+      <option value="120">5 jours</option>
+      <option value="168">7 jours</option>
+    </select>
+    <button type="button" id="btn-gif" class="btn btn-gif" title="Générer et télécharger l'animation GIF de la zone sélectionnée">
+      <i class="fa-solid fa-download"></i> Télécharger GIF
+    </button>
+    <span id="gif-progress" class="gif-progress"></span>
+  </div>
+
   <div id="days-bar" class="days-bar" role="tablist" aria-label="Choix du jour"></div>
 </header>
 
@@ -370,7 +307,8 @@
   <div class="modal-inner">
     <div class="modal-head">
       <strong id="modal-title">Carte HD</strong>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="modal-copy" class="btn"><i class="fa-regular fa-copy"></i> Copier</button>
         <button type="button" id="modal-dl" class="btn btn-primary"><i class="fa-solid fa-download"></i> PNG HD</button>
         <button type="button" id="modal-close" class="btn"><i class="fa-solid fa-xmark"></i> Fermer</button>
       </div>
@@ -379,21 +317,42 @@
   </div>
 </div>
 
-<script src="js/palettes.js?v=20261229-syn1"></script>
-<script src="js/regions.js?v=20261229-syn1"></script>
+<div id="toast" class="toast"></div>
+
+<script src="js/palettes.js?v=20261229-syn2"></script>
+<script src="js/regions.js?v=20261229-syn2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
 <script>
 (function () {
   'use strict';
 
-  var LAYERS_24H = [
-    { key: 'temperature_min_24h', title: 'Températures minimales (Tn 24h)', icon: '❄️', palette: 'temperature', unit: '°C' },
-    { key: 'temperature_max_24h', title: 'Températures maximales (Tx 24h)', icon: '🌡️', palette: 'temperature', unit: '°C' },
-    { key: 'pluie_24h',           title: 'Cumul de pluie 24h',              icon: '🌧️', palette: 'pluie_24h',   unit: 'mm' },
-    { key: 'rafales_max_24h',     title: 'Rafales maximales 24h',           icon: '💨', palette: 'rafales',     unit: 'km/h' },
-    { key: 'mucape_max_24h',      title: 'Risque orageux (MUCAPE 24h)',     icon: '⛈️', palette: 'mucape',      unit: 'J/kg' },
-    { key: 'neige_24h',           title: 'Neige max 24h',                   icon: '🌨️', palette: 'neige_au_sol',unit: 'cm' }
-  ];
+  var PRESETS = {
+    classique: [
+      { key: 'temperature_min_24h', title: 'Températures minimales (Tn 24h)', icon: '❄️', palette: 'temperature',  unit: '°C' },
+      { key: 'temperature_max_24h', title: 'Températures maximales (Tx 24h)', icon: '🌡️', palette: 'temperature',  unit: '°C' },
+      { key: 'pluie_24h',           title: 'Cumul de pluie 24h',              icon: '🌧️', palette: 'pluie_24h',    unit: 'mm' },
+      { key: 'rafales_max_24h',     title: 'Rafales maximales 24h',           icon: '💨', palette: 'rafales',      unit: 'km/h' },
+      { key: 'mucape_max_24h',      title: 'Risque orageux (MUCAPE 24h)',     icon: '⛈️', palette: 'mucape',       unit: 'J/kg' },
+      { key: 'neige_24h',           title: 'Neige max 24h',                   icon: '🌨️', palette: 'neige_au_sol', unit: 'cm' }
+    ],
+    tempete: [
+      { key: 'rafales_max_24h',     title: 'Rafales maximales 24h',           icon: '💨', palette: 'rafales',      unit: 'km/h' },
+      { key: 'vent',                title: 'Vent moyen à 10 m',               icon: '🌬️', palette: 'vent',         unit: 'km/h' },
+      { key: 'pluie_24h',           title: 'Cumul de pluie 24h',              icon: '🌧️', palette: 'pluie_24h',    unit: 'mm' },
+      { key: 'pluie_cumul',         title: 'Cumul pluie total (depuis J0)',   icon: '💧', palette: 'pluie_cumul',  unit: 'mm' },
+      { key: 'pression',            title: 'Pression niveau mer',             icon: '🧭', palette: 'pression',     unit: 'hPa' },
+      { key: 'vagues',              title: 'Hauteur des vagues (mer)',        icon: '🌊', palette: 'vagues',       unit: 'm' }
+    ],
+    hiver: [
+      { key: 'temperature_min_24h', title: 'Températures minimales (Tn 24h)', icon: '❄️', palette: 'temperature',  unit: '°C' },
+      { key: 'temperature_ressentie',title:'Température ressentie',           icon: '🥶', palette: 'temperature_ressentie', unit: '°C' },
+      { key: 'temperature_max_24h', title: 'Températures maximales (Tx 24h)', icon: '🌡️', palette: 'temperature',  unit: '°C' },
+      { key: 'neige_24h',           title: 'Neige max 24h',                   icon: '🌨️', palette: 'neige_au_sol', unit: 'cm' },
+      { key: 'pluie_24h',           title: 'Cumul de pluie 24h',              icon: '🌧️', palette: 'pluie_24h',    unit: 'mm' },
+      { key: 'nuages_bas',          title: 'Nuages bas / Brouillards',        icon: '🌫️', palette: 'nuages_bas',   unit: '%' }
+    ]
+  };
 
   var MODEL_LABELS = {
     meteo_climat_pro: 'Météo-Climat Pro',
@@ -403,41 +362,46 @@
     ifs: 'ECMWF IFS',
     aifs: 'ECMWF AIFS'
   };
-
   var COMPARE_MODELS = ['meteo_climat_pro', 'arpege', 'gfs', 'ifs'];
 
   var REGION_CFG = {
     europe:    { domain: 'eu', label: 'Europe Entière',          reset: true },
     france:    { domain: 'fr', label: 'France Entière',          reset: true },
-    hdf:       { domain: 'fr', label: 'Hauts-de-France',         lat: 49.85, lon: 2.82,  scale: 2.65, rKey: 'hdf' },
-    normandie: { domain: 'fr', label: 'Normandie',               lat: 48.95, lon: -0.07, scale: 2.85, rKey: 'normandie' },
-    idf:       { domain: 'fr', label: 'Île-de-France',           lat: 48.65, lon: 2.50,  scale: 4.20, rKey: 'ile-de-france' },
-    grandest:  { domain: 'fr', label: 'Grand Est',               lat: 48.65, lon: 5.80,  scale: 2.25, rKey: 'grand-est' },
-    bretagne:  { domain: 'fr', label: 'Bretagne',                lat: 48.00, lon: -3.08, scale: 2.80, rKey: 'bretagne' },
-    pdl:       { domain: 'fr', label: 'Pays de la Loire',        lat: 47.30, lon: -0.85, scale: 2.75, rKey: 'pdl' },
-    cvl:       { domain: 'fr', label: 'Centre-Val de Loire',     lat: 47.45, lon: 1.60,  scale: 2.55, rKey: 'cvl' },
-    bfc:       { domain: 'fr', label: 'Bourgogne-Franche-Comté', lat: 47.10, lon: 5.00,  scale: 2.65, rKey: 'bfc' },
-    naq:       { domain: 'fr', label: 'Nouvelle-Aquitaine',      lat: 44.95, lon: 0.40,  scale: 1.85, rKey: 'naq' },
-    ara:       { domain: 'fr', label: 'Auvergne-Rhône-Alpes',    lat: 45.30, lon: 4.65,  scale: 2.25, rKey: 'ara' },
-    occitanie: { domain: 'fr', label: 'Occitanie',               lat: 43.50, lon: 2.25,  scale: 2.25, rKey: 'occitanie' },
-    paca:      { domain: 'fr', label: 'PACA',                    lat: 43.85, lon: 6.00,  scale: 2.85, rKey: 'paca' },
-    corse:     { domain: 'fr', label: 'Corse',                   lat: 42.10, lon: 9.05,  scale: 4.20, rKey: 'corse' }
+    hdf:       { domain: 'fr', label: 'Hauts-de-France',         bbox: [48.75, 1.30, 51.20, 4.35],  rKey: 'hdf' },
+    normandie: { domain: 'fr', label: 'Normandie',               bbox: [48.10, -2.05, 50.20, 1.90], rKey: 'normandie' },
+    idf:       { domain: 'fr', label: 'Île-de-France',           bbox: [48.05, 1.35, 49.30, 3.65],  rKey: 'ile-de-france' },
+    grandest:  { domain: 'fr', label: 'Grand Est',               bbox: [47.35, 3.30, 50.25, 8.35],  rKey: 'grand-est' },
+    bretagne:  { domain: 'fr', label: 'Bretagne',                bbox: [47.20, -5.25, 48.95, -0.95],rKey: 'bretagne' },
+    pdl:       { domain: 'fr', label: 'Pays de la Loire',        bbox: [46.20, -2.65, 48.65, 0.95], rKey: 'pdl' },
+    cvl:       { domain: 'fr', label: 'Centre-Val de Loire',     bbox: [46.30, 0.00, 48.95, 3.20],  rKey: 'cvl' },
+    bfc:       { domain: 'fr', label: 'Bourgogne-Franche-Comté', bbox: [46.10, 2.75, 48.45, 7.25],  rKey: 'bfc' },
+    naq:       { domain: 'fr', label: 'Nouvelle-Aquitaine',      bbox: [42.75, -1.95, 47.25, 2.70], rKey: 'naq' },
+    ara:       { domain: 'fr', label: 'Auvergne-Rhône-Alpes',    bbox: [44.05, 2.00, 46.85, 7.25],  rKey: 'ara' },
+    occitanie: { domain: 'fr', label: 'Occitanie',               bbox: [42.25, -0.40, 45.10, 4.95], rKey: 'occitanie' },
+    paca:      { domain: 'fr', label: 'PACA',                    bbox: [42.90, 4.15, 45.15, 7.80],  rKey: 'paca' },
+    corse:     { domain: 'fr', label: 'Corse',                   bbox: [41.25, 8.40, 43.10, 9.70],  rKey: 'corse' }
   };
 
+  var qp = new URLSearchParams(window.location.search);
   var state = {
-    zone: 'france',
-    model: 'meteo_climat_pro',
+    zone: REGION_CFG[qp.get('zone')] ? qp.get('zone') : 'france',
+    model: MODEL_LABELS[qp.get('model')] ? qp.get('model') : 'meteo_climat_pro',
+    preset: PRESETS[qp.get('preset')] ? qp.get('preset') : 'classique',
     compare: false,
     compareLayer: 'pluie_24h',
-    selectedLead: 24,
-    logoMode: 'mcp',
+    showCities: qp.get('cities') !== '0',
+    selectedLead: qp.get('lead') !== null ? (parseInt(qp.get('lead'), 10) || 0) : 0,
+    availableLeads: [],
+    logoMode: qp.get('logo') === 'mm' ? 'mm' : 'mcp',
     manifests: {},
     imgCache: {},
-    renderedCards: []
+    renderedCards: [],
+    renderSeq: 0
   };
 
   var $zone = document.getElementById('sel-zone');
   var $model = document.getElementById('sel-model');
+  var $preset = document.getElementById('sel-preset');
   var $btnCompare = document.getElementById('btn-compare');
   var $compareWrap = document.getElementById('compare-layer-wrap');
   var $compareLayer = document.getElementById('sel-compare-layer');
@@ -447,8 +411,36 @@
   var $modal = document.getElementById('zoom-modal');
   var $modalImg = document.getElementById('modal-img');
   var $modalTitle = document.getElementById('modal-title');
-  var $modalDl = document.getElementById('modal-dl');
+  var $toast = document.getElementById('toast');
   var currentModalCard = null;
+
+  $zone.value = state.zone;
+  $model.value = state.model;
+  $preset.value = state.preset;
+  document.getElementById('btn-cities').classList.toggle('btn-active', state.showCities);
+  if (state.logoMode === 'mm') {
+    document.getElementById('img-logo').src = 'logo_mm.png';
+    document.getElementById('txt-logo').textContent = 'MM';
+  }
+
+  function showToast(msg) {
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { $toast.classList.remove('show'); }, 2400);
+  }
+
+  function syncURL() {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('zone', state.zone);
+      u.searchParams.set('model', state.model);
+      u.searchParams.set('preset', state.preset);
+      u.searchParams.set('lead', String(state.selectedLead));
+      u.searchParams.set('logo', state.logoMode);
+      window.history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  }
 
   function modelFolder(baseModel, domain) {
     return domain === 'fr' ? (baseModel + '_france') : baseModel;
@@ -465,6 +457,10 @@
       var r2 = (Number(bounds.lat2) || 60) * Math.PI / 180;
       var r0 = (Number(bounds.lat0) || 50) * Math.PI / 180;
       var l0 = (Number(bounds.lon0) || -5) * Math.PI / 180;
+      var xMin = Number.isFinite(Number(bounds.x_min)) ? Number(bounds.x_min) : -0.5902;
+      var xMax = Number.isFinite(Number(bounds.x_max)) ? Number(bounds.x_max) : 0.5902;
+      var yMin = Number.isFinite(Number(bounds.y_min)) ? Number(bounds.y_min) : -0.4200;
+      var yMax = Number.isFinite(Number(bounds.y_max)) ? Number(bounds.y_max) : 0.4600;
       var n = Math.log(Math.cos(r1) / Math.cos(r2)) / Math.log(Math.tan(Math.PI / 4 + r2 / 2) / Math.tan(Math.PI / 4 + r1 / 2));
       var F = (Math.cos(r1) * Math.pow(Math.tan(Math.PI / 4 + r1 / 2), n)) / n;
       var rho0 = F / Math.pow(Math.tan(Math.PI / 4 + r0 / 2), n);
@@ -472,10 +468,7 @@
       var theta = n * ((lon * Math.PI / 180) - l0);
       var x = rho * Math.sin(theta);
       var y = rho0 - rho * Math.cos(theta);
-      return {
-        u: (x - Number(bounds.x_min)) / (Number(bounds.x_max) - Number(bounds.x_min)),
-        v: (Number(bounds.y_max) - y) / (Number(bounds.y_max) - Number(bounds.y_min))
-      };
+      return { u: (x - xMin) / (xMax - xMin), v: (yMax - y) / (yMax - yMin) };
     }
     var b = bounds || { south: 39.5, west: -8.5, north: 52.5, east: 13.5 };
     var ny = mercatorY(Number(b.north));
@@ -492,7 +485,10 @@
       var img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = function () { resolve(img); };
-      img.onerror = function () { reject(new Error('Image introuvable: ' + url)); };
+      img.onerror = function () {
+        delete state.imgCache[url];
+        reject(new Error('Image introuvable: ' + url));
+      };
       img.src = url;
     });
     state.imgCache[url] = p;
@@ -505,65 +501,95 @@
     var p = fetch(url).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    }).catch(function (err) {
+      delete state.manifests[folder];
+      throw err;
     });
     state.manifests[folder] = p;
     return p;
   }
 
+  // daily_min_max.py sauve la fenêtre [lead .. lead+24h] au lead de début (000 = 0h->24h, 024 = 24h->48h)
   function formatDayLabel(isoStr, lead) {
     var d = new Date(isoStr);
-    if (isNaN(d.getTime())) return { top: 'J+' + Math.round(lead / 24), sub: 'H+' + lead };
-    // Le cumul 24h à valid_time couvre les 24h précédentes → on affiche le jour central (-12h)
-    var mid = new Date(d.getTime() - 12 * 3600 * 1000);
+    var dayIdx = Math.round(lead / 24);
+    if (isNaN(d.getTime())) return { top: 'J+' + dayIdx, sub: 'H+' + lead, full: 'J+' + dayIdx };
+    var mid = new Date(d.getTime() + 12 * 3600 * 1000);
     var jours = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
     var dd = String(mid.getDate()).padStart(2, '0');
     var mm = String(mid.getMonth() + 1).padStart(2, '0');
+    var top = dayIdx === 0 ? "AUJ. (J0)" : (dayIdx === 1 ? "DEM. (J+1)" : ('J+' + dayIdx));
     return {
-      top: 'J+' + Math.round(lead / 24),
+      top: top,
       sub: jours[mid.getDay()] + ' ' + dd + '/' + mm,
       full: jours[mid.getDay()] + ' ' + dd + '/' + mm + '/' + mid.getFullYear()
     };
   }
 
+  function formatValidTime(isoStr) {
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'Europe/Paris', weekday: 'short', day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(d);
+  }
+
   function getPalette(key) {
-    var P = window.AMFM_PALETTES || window.PALETTES || {};
+    if (typeof window.getLayerPalette === 'function') return window.getLayerPalette(key);
+    var P = window.WEATHER_PALETTES || {};
     return P[key] || P.temperature || null;
   }
 
   function buildLegendCSS(pal) {
+    if (typeof window.paletteGradientCSS === 'function' && pal) return window.paletteGradientCSS(pal);
     if (!pal || !pal.stops || !pal.stops.length) return 'linear-gradient(90deg,#1e3a8a,#38bdf8,#facc15,#ef4444)';
-    var minV = pal.stops[0].value;
-    var maxV = pal.stops[pal.stops.length - 1].value;
+    var minV = pal.stops[0].value, maxV = pal.stops[pal.stops.length - 1].value;
     var span = Math.max(1e-6, maxV - minV);
-    var parts = pal.stops.map(function (s) {
-      var pct = ((s.value - minV) / span * 100).toFixed(1);
-      return s.color + ' ' + pct + '%';
-    });
-    return 'linear-gradient(90deg,' + parts.join(',') + ')';
+    return 'linear-gradient(90deg,' + pal.stops.map(function (s) {
+      return s.color + ' ' + ((s.value - minV) / span * 100).toFixed(1) + '%';
+    }).join(',') + ')';
+  }
+
+  function buildLegendTicks(pal, unit) {
+    if (typeof window.paletteTicks === 'function' && pal) {
+      return window.paletteTicks(pal, 5).map(function (v) { return v + ' ' + (pal.unit || unit); });
+    }
+    var minV = pal && pal.stops ? pal.stops[0].value : 0;
+    var maxV = pal && pal.stops ? pal.stops[pal.stops.length - 1].value : 100;
+    return [minV + ' ' + unit, Math.round((minV + maxV) / 2) + ' ' + unit, maxV + ' ' + unit];
   }
 
   function getCitiesForZone(zoneKey) {
     var R = window.Europe1Regions || {};
     if (zoneKey === 'europe') return (R.europe && R.europe.cities) ? R.europe.cities : [];
-    if (zoneKey === 'france') return (R.france && R.france.cities) ? R.france.cities.slice(0, 22) : [];
+    if (zoneKey === 'france') return (R.cnews && R.cnews.cities) ? R.cnews.cities : ((R.france && R.france.cities) ? R.france.cities : []);
     var rKey = REGION_CFG[zoneKey] && REGION_CFG[zoneKey].rKey;
-    return (rKey && R[rKey] && R[rKey].cities) ? R[rKey].cities.slice(0, 16) : [];
+    return (rKey && R[rKey] && R[rKey].cities) ? R[rKey].cities : [];
   }
 
   function computeCrop(zoneCfg, bounds, W, H) {
-    if (!zoneCfg || zoneCfg.reset) return { sx: 0, sy: 0, sw: W, sh: H };
-    var uv = projectUV(zoneCfg.lat, zoneCfg.lon, bounds);
-    var sc = zoneCfg.scale || 2.5;
-    var sw = W / sc;
-    var sh = H / sc;
-    var sx = Math.max(0, Math.min(W - sw, uv.u * W - sw / 2));
-    var sy = Math.max(0, Math.min(H - sh, uv.v * H - sh / 2));
-    return { sx: sx, sy: sy, sw: sw, sh: sh };
+    if (!zoneCfg || zoneCfg.reset || !zoneCfg.bbox) return { sx: 0, sy: 0, sw: W, sh: H };
+    var b = zoneCfg.bbox;
+    var tl = projectUV(b[2], b[1], bounds);
+    var br = projectUV(b[0], b[3], bounds);
+    var x0 = Math.min(tl.u, br.u) * W, x1 = Math.max(tl.u, br.u) * W;
+    var y0 = Math.min(tl.v, br.v) * H, y1 = Math.max(tl.v, br.v) * H;
+    var rw = (x1 - x0) * 1.18, rh = (y1 - y0) * 1.18;
+    var aspect = W / H;
+    var sw = Math.min(W, Math.max(W * 0.14, Math.max(rw, rh * aspect)));
+    var sh = Math.min(H, sw / aspect);
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return {
+      sx: Math.max(0, Math.min(W - sw, cx - sw / 2)),
+      sy: Math.max(0, Math.min(H - sh, cy - sh / 2)),
+      sw: sw, sh: sh
+    };
   }
 
-  function drawCardCanvas(canvas, opts, forExport) {
-    var W = forExport ? 1650 : 1100;
-    var H = forExport ? 1230 : 820;
+  function drawCardCanvas(canvas, opts, forExport, customW, customH) {
+    var W = customW || (forExport ? 1650 : 1100);
+    var H = customH || (forExport ? 1230 : 820);
     canvas.width = W;
     canvas.height = H;
     var ctx = canvas.getContext('2d');
@@ -574,7 +600,6 @@
     var srcH = opts.fondImg.naturalHeight || 1640;
     var crop = computeCrop(opts.zoneCfg, opts.bounds, srcW, srcH);
 
-    // 1. Fond + Dalle météo + Frontières
     ctx.drawImage(opts.fondImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
     if (opts.dataImg) {
       ctx.globalAlpha = 0.88;
@@ -585,9 +610,13 @@
       ctx.drawImage(opts.bordersImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
     }
 
-    // 2. Villes principales
-    var cities = getCitiesForZone(state.zone);
-    var fontSize = forExport ? 18 : 13;
+    // Villes avec anti-collision & marge sécurité sous bandeau titre / légende
+    var cities = state.showCities ? getCitiesForZone(opts.zoneKey) : [];
+    var fontSize = Math.round(W * 0.0115);
+    var minY = forExport ? Math.round(H * 0.085) : 34;
+    var maxY = forExport ? Math.round(H * 0.91) : H - 24;
+    var minDist = forExport ? Math.round(W * 0.048) : 52;
+    var placed = [];
     ctx.font = '700 ' + fontSize + 'px -apple-system, Segoe UI, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -595,70 +624,86 @@
       var uv = projectUV(c.lat, c.lon, opts.bounds);
       var rx = (uv.u * srcW - crop.sx) / crop.sw * W;
       var ry = (uv.v * srcH - crop.sy) / crop.sh * H;
-      if (rx < 36 || rx > W - 36 || ry < 48 || ry > H - 48) return;
+      if (rx < 44 || rx > W - 44 || ry < minY || ry > maxY) return;
+      for (var i = 0; i < placed.length; i++) {
+        if (Math.hypot(rx - placed[i][0], ry - placed[i][1]) < minDist) return;
+      }
+      placed.push([rx, ry]);
       ctx.beginPath();
       ctx.arc(rx, ry, forExport ? 3.5 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.lineWidth = forExport ? 4 : 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeStyle = 'rgba(0,0,0,0.88)';
       ctx.strokeText(c.name, rx, ry - (forExport ? 6 : 4));
       ctx.fillStyle = '#ffffff';
       ctx.fillText(c.name, rx, ry - (forExport ? 6 : 4));
     });
 
-    // 3. Incrustation titre + date + logo si export HD
     if (forExport) {
-      ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
-      ctx.fillRect(0, 0, W, 74);
+      var headH = Math.round(H * 0.062);
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+      ctx.fillRect(0, 0, W, headH);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 28px -apple-system, Segoe UI, Arial, sans-serif';
-      ctx.fillText(opts.title + ' — ' + opts.zoneCfg.label, 24, 28);
+      ctx.font = '800 ' + Math.round(headH * 0.37) + 'px -apple-system, Segoe UI, Arial, sans-serif';
+      ctx.fillText(opts.title + ' — ' + opts.zoneCfg.label, 20, Math.round(headH * 0.37));
       ctx.fillStyle = '#38bdf8';
-      ctx.font = '600 18px -apple-system, Segoe UI, Arial, sans-serif';
-      ctx.fillText(opts.modelLabel + '  •  ' + opts.dayFull + '  •  Run ' + opts.runShort, 24, 56);
+      ctx.font = '600 ' + Math.round(headH * 0.25) + 'px -apple-system, Segoe UI, Arial, sans-serif';
+      ctx.fillText(opts.modelLabel + '  •  ' + opts.dayFull + '  •  Run ' + opts.runShort, 20, Math.round(headH * 0.74));
 
       if (opts.logoImg) {
-        var lh = 52;
+        var lh = Math.round(headH * 0.72);
         var lw = (opts.logoImg.naturalWidth / Math.max(1, opts.logoImg.naturalHeight)) * lh;
-        ctx.drawImage(opts.logoImg, W - lw - 20, 11, lw, lh);
+        ctx.drawImage(opts.logoImg, W - lw - 16, Math.round((headH - lh) / 2), lw, lh);
       }
 
-      // Barre de légende en bas
       var pal = getPalette(opts.paletteKey);
       if (pal && pal.stops && pal.stops.length) {
-        var lx = 24, ly = H - 46, lwBar = 460, lhBar = 16;
-        ctx.fillStyle = 'rgba(7, 11, 20, 0.84)';
-        ctx.fillRect(lx - 10, ly - 10, lwBar + 20, 46);
+        var lwBar = Math.round(W * 0.32), lhBar = Math.max(10, Math.round(H * 0.014));
+        var lx = 20, ly = H - lhBar - 28;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+        ctx.fillRect(lx - 10, ly - 8, lwBar + 20, lhBar + 30);
         var grad = ctx.createLinearGradient(lx, 0, lx + lwBar, 0);
-        var minV = pal.stops[0].value;
-        var maxV = pal.stops[pal.stops.length - 1].value;
+        var minV = pal.stops[0].value, maxV = pal.stops[pal.stops.length - 1].value;
         var span = Math.max(1e-6, maxV - minV);
         pal.stops.forEach(function (s) {
           grad.addColorStop(Math.max(0, Math.min(1, (s.value - minV) / span)), s.color);
         });
         ctx.fillStyle = grad;
         ctx.fillRect(lx, ly, lwBar, lhBar);
+        var ticks = buildLegendTicks(pal, opts.unit);
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = '700 14px -apple-system, Segoe UI, Arial, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(minV + ' ' + opts.unit, lx, ly + lhBar + 14);
-        ctx.textAlign = 'center';
-        ctx.fillText(Math.round((minV + maxV) / 2) + ' ' + opts.unit, lx + lwBar / 2, ly + lhBar + 14);
-        ctx.textAlign = 'right';
-        ctx.fillText(maxV + ' ' + opts.unit, lx + lwBar, ly + lhBar + 14);
+        ctx.font = '700 ' + Math.max(11, Math.round(H * 0.012)) + 'px -apple-system, Segoe UI, Arial, sans-serif';
+        ticks.forEach(function (t, i) {
+          var frac = ticks.length > 1 ? i / (ticks.length - 1) : 0;
+          ctx.textAlign = i === 0 ? 'left' : (i === ticks.length - 1 ? 'right' : 'center');
+          ctx.fillText(t, lx + frac * lwBar, ly + lhBar + 13);
+        });
       }
     }
   }
 
+  function copyCanvasToClipboard(rec) {
+    if (!rec || !rec.opts) return;
+    var tmp = document.createElement('canvas');
+    drawCardCanvas(tmp, rec.opts, true);
+    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      showToast('Copie non supportée par ce navigateur — utilisez PNG');
+      return;
+    }
+    tmp.toBlob(function (blob) {
+      if (!blob) return;
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        .then(function () { showToast('✅ Image copiée (Ctrl+V prêt)'); })
+        .catch(function () { showToast('Impossible de copier (utilisez PNG)'); });
+    }, 'image/png');
+  }
+
   function renderDaysBar(manifest) {
     var steps24 = (manifest.steps || []).filter(function (s) {
-      return s.lead_hour > 0 && s.lead_hour % 24 === 0 && s.files && (s.files.pluie_24h || s.files.temperature_max_24h || s.files.rafales_max_24h);
+      return s.lead_hour >= 0 && s.lead_hour % 24 === 0 && s.files && (s.files.pluie_24h || s.files.temperature_max_24h || s.files.rafales_max_24h);
     });
     if (!steps24.length) {
       $daysBar.innerHTML = '<span style="color:#f87171;font-size:12px;">Aucune synthèse 24h trouvée pour ce modèle.</span>';
@@ -666,6 +711,7 @@
     }
     var hasSelected = steps24.some(function (s) { return s.lead_hour === state.selectedLead; });
     if (!hasSelected) state.selectedLead = steps24[0].lead_hour;
+    state.availableLeads = steps24.map(function (s) { return s.lead_hour; });
 
     $daysBar.innerHTML = '';
     steps24.forEach(function (s) {
@@ -685,9 +731,7 @@
 
   function buildCardDOM(item, idx) {
     var pal = getPalette(item.paletteKey);
-    var minV = pal && pal.stops ? pal.stops[0].value : 0;
-    var maxV = pal && pal.stops ? pal.stops[pal.stops.length - 1].value : 100;
-    var midV = Math.round((minV + maxV) / 2);
+    var ticks = buildLegendTicks(pal, item.unit);
 
     var card = document.createElement('article');
     card.className = 'map-card';
@@ -698,71 +742,69 @@
           '<div class="card-sub">' + item.subtitle + '</div>' +
         '</div>' +
         '<div class="card-actions">' +
+          '<button type="button" class="icon-btn btn-copy" title="Copier dans le presse-papiers"><i class="fa-regular fa-copy"></i></button>' +
           '<button type="button" class="icon-btn btn-dl" title="Télécharger PNG HD"><i class="fa-solid fa-download"></i> PNG</button>' +
         '</div>' +
       '</div>' +
-      '<div class="canvas-box">' +
-        '<canvas></canvas>' +
-        '<div class="card-status">Chargement…</div>' +
-      '</div>' +
+      '<div class="canvas-box"><canvas></canvas><div class="card-status">Chargement…</div></div>' +
       '<div class="card-legend">' +
         '<div class="legend-bar" style="background:' + buildLegendCSS(pal) + ';"></div>' +
-        '<div class="legend-ticks"><span>' + minV + ' ' + item.unit + '</span><span>' + midV + ' ' + item.unit + '</span><span>' + maxV + ' ' + item.unit + '</span></div>' +
+        '<div class="legend-ticks">' + ticks.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' +
       '</div>';
 
-    var canvas = card.querySelector('canvas');
-    var statusEl = card.querySelector('.card-status');
-    var dlBtn = card.querySelector('.btn-dl');
-    var box = card.querySelector('.canvas-box');
+    var rec = { item: item, canvas: card.querySelector('canvas'), statusEl: card.querySelector('.card-status'), opts: null };
+    state.renderedCards[idx] = rec;
 
-    var record = { item: item, canvas: canvas, statusEl: statusEl, opts: null };
-    state.renderedCards[idx] = record;
-
-    function exportPNG() {
-      if (!record.opts) return;
+    card.querySelector('.btn-copy').addEventListener('click', function (e) { e.stopPropagation(); copyCanvasToClipboard(rec); });
+    card.querySelector('.btn-dl').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!rec.opts) return;
       var tmp = document.createElement('canvas');
-      drawCardCanvas(tmp, record.opts, true);
+      drawCardCanvas(tmp, rec.opts, true);
       var a = document.createElement('a');
       a.download = item.filename + '.png';
       a.href = tmp.toDataURL('image/png');
       a.click();
-    }
-
-    dlBtn.addEventListener('click', function (e) { e.stopPropagation(); exportPNG(); });
-    box.addEventListener('click', function () {
-      if (!record.opts) return;
+    });
+    card.querySelector('.canvas-box').addEventListener('click', function () {
+      if (!rec.opts) return;
       var tmp = document.createElement('canvas');
-      drawCardCanvas(tmp, record.opts, true);
+      drawCardCanvas(tmp, rec.opts, true);
       $modalTitle.textContent = item.title + ' — ' + item.subtitle;
       $modalImg.src = tmp.toDataURL('image/png');
-      currentModalCard = record;
+      currentModalCard = rec;
       $modal.classList.add('open');
     });
-
     return card;
   }
 
   function renderAll() {
-    var zoneCfg = REGION_CFG[state.zone] || REGION_CFG.france;
+    var seq = ++state.renderSeq;
+    syncURL();
+    var zoneKey = state.zone;
+    var zoneCfg = REGION_CFG[zoneKey] || REGION_CFG.france;
     var domain = zoneCfg.domain;
-    var primaryFolder = modelFolder(state.model, domain);
+    // En mode comparateur, toujours référencer la frise des jours sur Météo-Climat Pro (J0 -> J+10)
+    var refModel = state.compare ? 'meteo_climat_pro' : state.model;
+    var primaryFolder = modelFolder(refModel, domain);
     state.renderedCards = [];
     $grid.className = 'cards-grid' + (state.compare ? ' compare-mode' : '');
 
     getManifest(primaryFolder).then(function (manifest) {
+      if (seq !== state.renderSeq) return;
       var runShort = (manifest.run_time || '').replace('T', ' ').slice(0, 16) + ' UTC';
-      $runInfo.textContent = (MODEL_LABELS[state.model] || state.model) + ' • Run ' + runShort;
+      $runInfo.textContent = (state.compare ? 'Comparateur 4 modèles' : (MODEL_LABELS[state.model] || state.model)) + ' • Run ' + runShort;
 
       var activeStep = renderDaysBar(manifest);
       if (!activeStep) { $grid.innerHTML = ''; return; }
 
       var dayInfo = formatDayLabel(activeStep.valid_time, activeStep.lead_hour);
-      var logoSrc = state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png';
-      var logoPromise = loadImage(logoSrc).catch(function () { return null; });
+      var logoPromise = loadImage(state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png').catch(function () { return null; });
+      var activeLayers = PRESETS[state.preset] || PRESETS.classique;
 
       var items = [];
       if (!state.compare) {
-        LAYERS_24H.forEach(function (L) {
+        activeLayers.forEach(function (L) {
           items.push({
             folder: primaryFolder,
             modelLabel: MODEL_LABELS[state.model] || state.model,
@@ -772,11 +814,11 @@
             icon: L.icon,
             unit: L.unit,
             subtitle: zoneCfg.label + ' • ' + dayInfo.full,
-            filename: state.model + '_' + state.zone + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
+            filename: state.model + '_' + zoneKey + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
           });
         });
       } else {
-        var L = LAYERS_24H.find(function (x) { return x.key === state.compareLayer; }) || LAYERS_24H[2];
+        var L = PRESETS.classique.find(function (x) { return x.key === state.compareLayer; }) || PRESETS.classique[2];
         COMPARE_MODELS.forEach(function (mKey) {
           items.push({
             folder: modelFolder(mKey, domain),
@@ -787,7 +829,7 @@
             icon: L.icon,
             unit: L.unit,
             subtitle: zoneCfg.label + ' • ' + dayInfo.full,
-            filename: mKey + '_' + state.zone + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
+            filename: mKey + '_' + zoneKey + '_' + L.key + '_J' + Math.round(state.selectedLead / 24)
           });
         });
       }
@@ -796,14 +838,14 @@
       items.forEach(function (item, idx) {
         $grid.appendChild(buildCardDOM(item, idx));
         Promise.all([getManifest(item.folder), logoPromise]).then(function (res) {
-          var m = res[0];
-          var logoImg = res[1];
+          if (seq !== state.renderSeq) return;
+          var m = res[0], logoImg = res[1];
           var step = (m.steps || []).find(function (s) { return s.lead_hour === state.selectedLead; });
           var relPath = step && step.files ? step.files[item.layerKey] : null;
           var rec = state.renderedCards[idx];
           if (!rec) return;
           if (!relPath) {
-            rec.statusEl.textContent = 'Échéance non disponible pour ' + item.modelLabel;
+            rec.statusEl.textContent = 'Non disponible à J+' + Math.round(state.selectedLead / 24) + ' (' + item.modelLabel + ')';
             return;
           }
           var base = 'output/' + item.folder + '/';
@@ -812,77 +854,232 @@
             loadImage(base + relPath),
             loadImage(base + 'maps/frontieres.svg').catch(function () { return null; })
           ]).then(function (imgs) {
+            if (seq !== state.renderSeq) return;
             var mRun = (m.run_time || '').replace('T', ' ').slice(0, 16) + ' UTC';
             rec.opts = {
-              fondImg: imgs[0],
-              dataImg: imgs[1],
-              bordersImg: imgs[2],
-              logoImg: logoImg,
-              bounds: m.bounds,
-              zoneCfg: zoneCfg,
-              title: item.title,
-              modelLabel: item.modelLabel,
-              dayFull: dayInfo.full,
-              runShort: mRun,
-              paletteKey: item.paletteKey,
-              unit: item.unit
+              fondImg: imgs[0], dataImg: imgs[1], bordersImg: imgs[2], logoImg: logoImg,
+              bounds: m.bounds, zoneCfg: zoneCfg, zoneKey: zoneKey,
+              title: item.title, modelLabel: item.modelLabel,
+              dayFull: dayInfo.full, runShort: mRun,
+              paletteKey: item.paletteKey, unit: item.unit
             };
             drawCardCanvas(rec.canvas, rec.opts, false);
             rec.statusEl.classList.add('hidden');
           }).catch(function () {
-            rec.statusEl.textContent = 'Carte indisponible pour cette échéance';
+            if (seq === state.renderSeq && rec) rec.statusEl.textContent = 'Carte indisponible';
           });
         }).catch(function () {
-          var rec = state.renderedCards[idx];
-          if (rec) rec.statusEl.textContent = 'Modèle indisponible';
+          if (seq === state.renderSeq && state.renderedCards[idx]) {
+            state.renderedCards[idx].statusEl.textContent = 'Modèle indisponible';
+          }
         });
       });
     }).catch(function (err) {
-      $runInfo.textContent = 'Erreur de chargement';
+      if (seq !== state.renderSeq) return;
+      $runInfo.textContent = 'Erreur';
       $grid.innerHTML = '<div style="padding:24px;color:#fca5a5;">Impossible de charger le manifeste (' + err.message + ').</div>';
     });
   }
 
+  // Export Animation GIF (24h -> 7 jours)
+  document.getElementById('btn-gif').addEventListener('click', function () {
+    if (typeof GIF === 'undefined') { showToast('gif.js non chargé'); return; }
+    var btn = this;
+    var prog = document.getElementById('gif-progress');
+    var layerKey = document.getElementById('sel-gif-layer').value;
+    var maxHours = parseInt(document.getElementById('sel-gif-dur').value, 10) || 48;
+    var zoneKey = state.zone;
+    var zoneCfg = REGION_CFG[zoneKey] || REGION_CFG.france;
+    var folder = modelFolder(state.model, zoneCfg.domain);
+    var layerTitle = document.getElementById('sel-gif-layer').selectedOptions[0].textContent.replace(/^[^\wÀ-ÿ]+/, '').trim();
+    var pal = getPalette(layerKey);
+    var unit = (pal && pal.unit) ? pal.unit : '';
+
+    btn.disabled = true;
+    prog.textContent = 'Préparation des images…';
+
+    Promise.all([
+      getManifest(folder),
+      loadImage('output/' + folder + '/maps/fond.webp'),
+      loadImage('output/' + folder + '/maps/frontieres.svg').catch(function () { return null; }),
+      loadImage(state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png').catch(function () { return null; })
+    ]).then(function (res) {
+      var m = res[0], fondImg = res[1], bordersImg = res[2], logoImg = res[3];
+      var is24h = layerKey.indexOf('_24h') !== -1;
+      var steps = (m.steps || []).filter(function (s) {
+        if (!s.files || !s.files[layerKey]) return false;
+        if (is24h) return s.lead_hour >= 0 && s.lead_hour < maxHours && s.lead_hour % 24 === 0;
+        return s.lead_hour >= 0 && s.lead_hour <= maxHours;
+      });
+      // Échantillonnage intelligent pour garder un GIF fluide & rapide (max ~32 frames)
+      if (!is24h && steps.length > 32) {
+        var stride = Math.ceil(steps.length / 32);
+        steps = steps.filter(function (_, i) { return i % stride === 0 || i === steps.length - 1; });
+      }
+      if (!steps.length) {
+        prog.textContent = '';
+        btn.disabled = false;
+        showToast('Aucune image disponible pour cette animation');
+        return;
+      }
+
+      var base = 'output/' + folder + '/';
+      var runShort = (m.run_time || '').replace('T', ' ').slice(0, 16) + ' UTC';
+      var gif = new GIF({
+        workers: 2,
+        quality: 12,
+        width: 960,
+        height: 716,
+        workerScript: 'js/gif.worker.js'
+      });
+
+      var tmp = document.createElement('canvas');
+      var delayMs = is24h ? 1100 : 320;
+      var i = 0;
+
+      function nextFrame() {
+        if (i >= steps.length) {
+          prog.textContent = 'Encodage GIF…';
+          gif.on('progress', function (p) { prog.textContent = 'Encodage GIF : ' + Math.round(p * 100) + '%'; });
+          gif.on('finished', function (blob) {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'anim_' + state.model + '_' + zoneKey + '_' + layerKey + '_' + maxHours + 'h.gif';
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+            prog.textContent = '✅ GIF téléchargé (' + steps.length + ' images)';
+            btn.disabled = false;
+            setTimeout(function () { prog.textContent = ''; }, 4000);
+          });
+          gif.render();
+          return;
+        }
+        var s = steps[i++];
+        prog.textContent = 'Image ' + i + '/' + steps.length + '…';
+        loadImage(base + s.files[layerKey]).then(function (dataImg) {
+          var lbl = is24h ? formatDayLabel(s.valid_time, s.lead_hour).full : (formatValidTime(s.valid_time) + ' (H+' + s.lead_hour + ')');
+          drawCardCanvas(tmp, {
+            fondImg: fondImg, dataImg: dataImg, bordersImg: bordersImg, logoImg: logoImg,
+            bounds: m.bounds, zoneCfg: zoneCfg, zoneKey: zoneKey,
+            title: layerTitle, modelLabel: MODEL_LABELS[state.model] || state.model,
+            dayFull: lbl, runShort: runShort, paletteKey: layerKey, unit: unit
+          }, true, 960, 716);
+          gif.addFrame(tmp, { copy: true, delay: delayMs });
+          nextFrame();
+        }).catch(function () { nextFrame(); });
+      }
+      nextFrame();
+    }).catch(function () {
+      prog.textContent = '';
+      btn.disabled = false;
+      showToast('Erreur lors de la création du GIF');
+    });
+  });
+
+  // Export Planche 6-en-1 (1 seul PNG HD)
+  document.getElementById('btn-board').addEventListener('click', function () {
+    var ready = state.renderedCards.filter(function (r) { return r && r.opts; });
+    if (!ready.length) return;
+    var cols = ready.length <= 4 ? 2 : 3;
+    var rows = Math.ceil(ready.length / cols);
+    var cellW = 880, cellH = 656, pad = 18, headH = 82;
+    var board = document.createElement('canvas');
+    board.width = cols * cellW + (cols + 1) * pad;
+    board.height = headH + rows * cellH + (rows + 1) * pad;
+    var ctx = board.getContext('2d');
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(0, 0, board.width, board.height);
+
+    var first = ready[0].opts;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 32px -apple-system, Segoe UI, Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PLANCHE 24H — ' + first.zoneCfg.label.toUpperCase(), pad, 34);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '600 19px -apple-system, Segoe UI, Arial, sans-serif';
+    ctx.fillText(first.modelLabel + '  •  ' + first.dayFull + '  •  Run ' + first.runShort, pad, 64);
+    if (first.logoImg) {
+      var lh = 56, lw = (first.logoImg.naturalWidth / Math.max(1, first.logoImg.naturalHeight)) * lh;
+      ctx.drawImage(first.logoImg, board.width - lw - pad, 13, lw, lh);
+    }
+
+    var tmp = document.createElement('canvas');
+    ready.forEach(function (rec, idx) {
+      var c = idx % cols, r = Math.floor(idx / cols);
+      drawCardCanvas(tmp, rec.opts, true, cellW, cellH);
+      ctx.drawImage(tmp, pad + c * (cellW + pad), headH + pad + r * (cellH + pad));
+    });
+    var a = document.createElement('a');
+    a.download = 'planche_6en1_' + state.model + '_' + state.zone + '_J' + Math.round(state.selectedLead / 24) + '.png';
+    a.href = board.toDataURL('image/png');
+    a.click();
+    showToast('✅ Planche 6-en-1 téléchargée');
+  });
+
+  // Export ZIP
+  document.getElementById('btn-zip').addEventListener('click', function () {
+    if (typeof JSZip === 'undefined') return;
+    var btn = this;
+    var ready = state.renderedCards.filter(function (r) { return r && r.opts; });
+    if (!ready.length) return;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ZIP…';
+    setTimeout(function () {
+      var zip = new JSZip();
+      var tmp = document.createElement('canvas');
+      ready.forEach(function (rec) {
+        drawCardCanvas(tmp, rec.opts, true);
+        zip.file(rec.item.filename + '.png', tmp.toDataURL('image/png').split(',')[1], { base64: true });
+      });
+      zip.generateAsync({ type: 'blob' }).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'planche_' + (state.compare ? 'compare_' + state.compareLayer : state.model) + '_' + state.zone + '_J' + Math.round(state.selectedLead / 24) + '.zip';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> ZIP';
+      });
+    }, 30);
+  });
+
   $zone.addEventListener('change', function () { state.zone = $zone.value; renderAll(); });
   $model.addEventListener('change', function () { state.model = $model.value; renderAll(); });
+  $preset.addEventListener('change', function () { state.preset = $preset.value; renderAll(); });
   $compareLayer.addEventListener('change', function () { state.compareLayer = $compareLayer.value; renderAll(); });
   $btnCompare.addEventListener('click', function () {
     state.compare = !state.compare;
     $btnCompare.classList.toggle('btn-active', state.compare);
     $compareWrap.classList.toggle('visible', state.compare);
     $model.style.display = state.compare ? 'none' : '';
+    $preset.style.display = state.compare ? 'none' : '';
     renderAll();
+  });
+
+  document.getElementById('btn-cities').addEventListener('click', function () {
+    state.showCities = !state.showCities;
+    this.classList.toggle('btn-active', state.showCities);
+    state.renderedCards.forEach(function (rec) {
+      if (rec && rec.opts) drawCardCanvas(rec.canvas, rec.opts, false);
+    });
   });
 
   document.getElementById('btn-logo').addEventListener('click', function () {
     state.logoMode = state.logoMode === 'mcp' ? 'mm' : 'mcp';
-    document.getElementById('img-logo').src = state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png';
+    var src = state.logoMode === 'mm' ? 'logo_mm.png' : 'logo.png';
+    document.getElementById('img-logo').src = src;
     document.getElementById('txt-logo').textContent = state.logoMode === 'mm' ? 'MM' : 'MCP';
-    renderAll();
-  });
-
-  document.getElementById('btn-zip').addEventListener('click', function () {
-    if (typeof JSZip === 'undefined') return;
-    var zip = new JSZip();
-    var count = 0;
-    state.renderedCards.forEach(function (rec) {
-      if (!rec || !rec.opts) return;
-      var tmp = document.createElement('canvas');
-      drawCardCanvas(tmp, rec.opts, true);
-      var b64 = tmp.toDataURL('image/png').split(',')[1];
-      zip.file(rec.item.filename + '.png', b64, { base64: true });
-      count++;
-    });
-    if (!count) return;
-    zip.generateAsync({ type: 'blob' }).then(function (blob) {
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'planche_24h_' + state.zone + '_J' + Math.round(state.selectedLead / 24) + '.zip';
-      a.click();
+    syncURL();
+    loadImage(src).catch(function () { return null; }).then(function (img) {
+      state.renderedCards.forEach(function (rec) { if (rec && rec.opts) rec.opts.logoImg = img; });
+      showToast('Logo : ' + (state.logoMode === 'mm' ? 'Monsieur Météo' : 'Météo-Climat Pro'));
     });
   });
 
-  $modalDl.addEventListener('click', function () {
+  document.getElementById('modal-copy').addEventListener('click', function () { copyCanvasToClipboard(currentModalCard); });
+  document.getElementById('modal-dl').addEventListener('click', function () {
     if (!currentModalCard || !currentModalCard.opts) return;
     var tmp = document.createElement('canvas');
     drawCardCanvas(tmp, currentModalCard.opts, true);
@@ -893,6 +1090,20 @@
   });
   document.getElementById('modal-close').addEventListener('click', function () { $modal.classList.remove('open'); });
   $modal.addEventListener('click', function (e) { if (e.target === $modal) $modal.classList.remove('open'); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $modal.classList.contains('open')) { $modal.classList.remove('open'); return; }
+    if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      var idx = state.availableLeads.indexOf(state.selectedLead);
+      if (idx === -1) return;
+      var next = idx + (e.key === 'ArrowRight' ? 1 : -1);
+      if (next >= 0 && next < state.availableLeads.length) {
+        state.selectedLead = state.availableLeads[next];
+        renderAll();
+      }
+    }
+  });
 
   renderAll();
 })();

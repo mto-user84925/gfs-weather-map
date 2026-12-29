@@ -393,7 +393,7 @@ def render_lead(fields, lead, run_dt, domain, out_dir, state):
 
     snod = fields.get("SNOD")
     if snod is not None:
-        save("neige_au_sol", regrid(snod, lambda v: v * 100.0))
+        save("neige_au_sol", regrid(snod, lambda v: np.where((v > 0.0) & (v < 6.0), v * 100.0, 0.0)))
 
     return step
 

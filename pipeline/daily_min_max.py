@@ -131,6 +131,22 @@ def process_model_rain_24h(model_key):
 
     print("[daily_min_max] Calcul Pluie 24h pour %s (J+0 -> J+%d)..." % (model_key, max_days - 1), flush=True)
 
+    cumul_dir = os.path.join(out_dir, "values", "pluie_cumul")
+    cumul_files = {}
+    if os.path.isdir(cumul_dir):
+        for f in glob.glob(os.path.join(cumul_dir, "*.hkv.gz")):
+            m = re.match(r"^(\d{3})\.hkv.gz$", os.path.basename(f))
+            if m:
+                cumul_files[int(m.group(1))] = f
+
+    def load_resized(path):
+        g = read_hkv(path)
+        if g is None:
+            return None
+        if g.shape != (328, 440):
+            g = np.array(Image.fromarray(g.astype(np.float32)).resize((440, 328), resample=Image.BILINEAR))
+        return g
+
     for d in range(max_days):
         start_h = d * 24
         end_h = (d + 1) * 24
@@ -139,20 +155,25 @@ def process_model_rain_24h(model_key):
         if not day_leads:
             continue
 
-        day_grids = []
-        for l in day_leads:
-            g = read_hkv(rain_files[l])
-            if g is not None:
-                if g.shape != (328, 440):
-                    im = Image.fromarray(g.astype(np.float32)).resize((440, 328), resample=Image.BILINEAR)
-                    g = np.array(im)
-                day_grids.append(g)
+        # Methode exacte par difference de cumul (independant du pas 1h/3h/6h, corrige MCP)
+        p_24h = None
+        end_cum = cumul_files.get(day_leads[-1])
+        if end_cum:
+            g_end = load_resized(end_cum)
+            if g_end is not None:
+                if start_h == 0:
+                    p_24h = np.clip(g_end, 0.0, None)
+                else:
+                    prior_c = [l for l in cumul_files.keys() if l <= start_h]
+                    g_start = load_resized(cumul_files[max(prior_c)]) if prior_c else None
+                    if g_start is not None:
+                        p_24h = np.clip(g_end - g_start, 0.0, None)
 
-        if not day_grids:
-            continue
-
-        stack = np.stack(day_grids, axis=0)
-        p_24h = np.nansum(stack, axis=0)
+        if p_24h is None:
+            day_grids = [g for g in (load_resized(rain_files[l]) for l in day_leads) if g is not None]
+            if not day_grids:
+                continue
+            p_24h = np.nansum(np.stack(day_grids, axis=0), axis=0)
 
         im_24h = Image.fromarray(p_24h.astype(np.float32)).resize((2200, 1640), resample=Image.BILINEAR)
         grid_24h_full = np.array(im_24h)
@@ -199,6 +220,8 @@ def process_model_max_24h(model_key, input_layer, output_layer):
         for l in day_leads:
             g = read_hkv(in_files[l])
             if g is not None:
+                if output_layer == "neige_24h":
+                    g = np.where((g > 0.0) & (g < 600.0), g, 0.0).astype(np.float32)
                 if g.shape != (328, 440):
                     im = Image.fromarray(g.astype(np.float32)).resize((440, 328), resample=Image.BILINEAR)
                     g = np.array(im)

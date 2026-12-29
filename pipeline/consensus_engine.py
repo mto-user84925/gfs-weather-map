@@ -371,6 +371,8 @@ def process_domain_consensus(domain_name, force=False):
         for m in model_data.keys():
             g = get_model_grid(m, lead, layer)
             if g is not None:
+                if layer in ("neige_au_sol", "neige_24h"):
+                    g = np.where((g > 0.0) & (g < 600.0), g, 0.0).astype(np.float32)
                 w = get_model_weight(m, lead)
                 grids.append(g)
                 weights.append(w)
