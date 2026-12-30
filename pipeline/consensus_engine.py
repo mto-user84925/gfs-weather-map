@@ -36,6 +36,7 @@ import domains
 # Modèles contributeurs par domaine (classés par priorité de finesse)
 CONTRIBUTORS = {
     "france": [
+        "arome_france",
         "arpege_france",
         "icon_eu_france",
         "ifs_france",
@@ -51,8 +52,12 @@ CONTRIBUTORS = {
     ]
 }
 
+AROME_INDEX_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/maps/index.json"
+AROME_BASE_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/"
+
 # Poids par défaut selon l'échéance (lead_hour)
 def get_model_weight(model_key, lead_hour):
+    is_arome = "arome" in model_key
     is_arpege = "arpege" in model_key
     is_icon = "icon" in model_key
     is_ifs = ("ifs" in model_key and "aifs" not in model_key)
@@ -60,11 +65,12 @@ def get_model_weight(model_key, lead_hour):
     is_aifs = "aifs" in model_key
 
     if lead_hour <= 48:
-        if is_arpege: return 0.45
-        if is_icon: return 0.35
-        if is_ifs: return 0.10
-        if is_gfs: return 0.08
-        if is_aifs: return 0.02
+        if is_arome: return 0.45
+        if is_arpege: return 0.25
+        if is_icon: return 0.20
+        if is_ifs: return 0.06
+        if is_gfs: return 0.04
+        if is_aifs: return 0.01
     elif lead_hour <= 102:
         if is_arpege: return 0.35
         if is_icon: return 0.30
@@ -83,6 +89,89 @@ def get_model_weight(model_key, lead_hour):
         if is_aifs: return 0.20
         return 0.0
     return 0.1
+
+
+def fetch_arome_france_hkv(ref_run_dt, wanted_layers):
+    """Télécharge automatiquement les sondes HKV1 du dernier run AROME HD 1,3 km
+    (depuis arome-weather-map) et les aligne sur l'horodatage UTC exact du consensus."""
+    import json
+    import tempfile
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(AROME_INDEX_URL, headers={"User-Agent": "gfs-weather-map/consensus"})
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            manifest = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[Consensus] Note : AROME HD distant inaccessible ({e}) — poursuite sans AROME.", flush=True)
+        return {}
+
+    arome_rt_str = manifest.get("run_time")
+    if not arome_rt_str:
+        return {}
+    try:
+        arome_rt = datetime.datetime.fromisoformat(arome_rt_str.replace("Z", "+00:00"))
+    except Exception:
+        return {}
+
+    shift_h = 0
+    if ref_run_dt is not None:
+        shift_h = int(round((arome_rt - ref_run_dt).total_seconds() / 3600.0))
+        if abs(shift_h) > 12:
+            print(f"[Consensus] Note : décalage AROME trop grand ({shift_h}h) — ignoré.", flush=True)
+            return {}
+
+    cache_root = os.path.join(tempfile.gettempdir(), "arome_consensus_hkv", arome_rt.strftime("%Y%m%d%H"))
+    os.makedirs(cache_root, exist_ok=True)
+
+    tasks = []
+    for st in manifest.get("steps", []):
+        lh = st.get("lead_hour")
+        if lh is None:
+            continue
+        aligned_lh = int(lh) + shift_h
+        if aligned_lh < 0 or aligned_lh > 48:
+            continue
+        probes = st.get("probes") or {}
+        for lay, rel in probes.items():
+            if wanted_layers and lay not in wanted_layers:
+                continue
+            # Ne mélanger pluie_cumul AROME que si l'origine du run est identique (shift_h == 0)
+            if lay == "pluie_cumul" and shift_h != 0:
+                continue
+            if lay == "pluie_1h":
+                continue
+            dst = os.path.join(cache_root, lay, f"{aligned_lh:03d}.hkv.gz")
+            tasks.append((aligned_lh, lay, AROME_BASE_URL + rel, dst))
+
+    if not tasks:
+        return {}
+
+    def dl_one(item):
+        aligned_lh, lay, url, dst = item
+        if os.path.exists(dst) and os.path.getsize(dst) > 100:
+            return (aligned_lh, lay, dst)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        try:
+            r = urllib.request.Request(url, headers={"User-Agent": "gfs-weather-map/consensus"})
+            with urllib.request.urlopen(r, timeout=12) as resp:
+                data = resp.read()
+            if len(data) > 100:
+                with open(dst, "wb") as f:
+                    f.write(data)
+                return (aligned_lh, lay, dst)
+        except Exception:
+            pass
+        return None
+
+    m_dict = {}
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        for res in pool.map(dl_one, tasks):
+            if res is not None:
+                m_dict[(res[0], res[1])] = res[2]
+
+    print(f"[Consensus] AROME HD 1,3 km intégré automatiquement : {len(m_dict)} dalles HKV (run {arome_rt_str[:16]}, décalage {shift_h:+d}h)", flush=True)
+    return m_dict
 
 
 def read_hkv(path):
@@ -205,6 +294,8 @@ def process_domain_consensus(domain_name, force=False):
     all_source_mtimes = []
 
     for m in contributors:
+        if m == "arome_france":
+            continue
         m_dir = os.path.join(BASE_DIR, "output", m, "maps", "values")
         if not os.path.isdir(m_dir):
             continue
@@ -222,6 +313,29 @@ def process_domain_consensus(domain_name, force=False):
         if m_dict:
             model_data[m] = m_dict
             print(f"[Consensus] Modèle disponible : {m} ({len(m_dict)} dalles HKV trouvées)", flush=True)
+
+    # Intégration automatique d'AROME HD 1,3 km (France 0h -> 48h) aligné sur le run de référence
+    if domain_name == "france" and model_data:
+        ref_run_dt = None
+        for cand in ("arpege_france", "gfs_france", "icon_eu_france", "ifs_france"):
+            idx_p = os.path.join(BASE_DIR, "output", cand, "maps", "index.json")
+            if os.path.exists(idx_p):
+                try:
+                    import json as _json
+                    rt_s = _json.load(open(idx_p, encoding="utf-8")).get("run_time")
+                    if rt_s:
+                        dt = datetime.datetime.fromisoformat(rt_s.replace("Z", "+00:00"))
+                        if ref_run_dt is None or dt > ref_run_dt:
+                            ref_run_dt = dt
+                except Exception:
+                    pass
+        arome_dict = fetch_arome_france_hkv(ref_run_dt, all_layers)
+        if arome_dict:
+            model_data["arome_france"] = arome_dict
+            for (alh, alay), apath in arome_dict.items():
+                all_leads.add(alh)
+                all_layers.add(alay)
+                all_source_mtimes.append(os.path.getmtime(apath))
 
     if not model_data:
         print(f"[Consensus] Aucun modèle source trouvé pour {domain_name}. Ignoré.", flush=True)
