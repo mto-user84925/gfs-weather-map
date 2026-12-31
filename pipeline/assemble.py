@@ -28,16 +28,16 @@ import aifs_open_data
 _FAMILY_RUN_CACHE = {}
 
 
-def assemble_model(model_key, domain, meta):
-    out_dir = os.path.join(BASE_DIR, "output", model_key, "maps")
-    if not os.path.exists(out_dir):
-        print("[assemble] Dossier introuvable : %s" % out_dir, flush=True)
-        return False
+def _to_utc(dt):
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
 
-    # ponytail: Cache par famille de modèle et conservation du run_time existant
-    # pour garantir la cohérence absolue entre domaines (ex: ifs et ifs_france)
-    # et éviter d'écraser un modèle non ciblé par le workflow actif.
-    family = "mcp" if ("meteo_climat_pro" in model_key or "consensus" in model_key) else (
+
+def _model_family(model_key):
+    return "mcp" if ("meteo_climat_pro" in model_key or "consensus" in model_key) else (
         "ifs" if ("ifs" in model_key and "aifs" not in model_key) else (
             "aifs" if "aifs" in model_key else (
                 "gfs" if "gfs" in model_key else (
@@ -47,37 +47,57 @@ def assemble_model(model_key, domain, meta):
         )
     )
 
+
+def resolve_family_run_dt(model_key):
+    """Résout et met en cache le run_time UTC d'une famille de modèle source."""
+    family = _model_family(model_key)
+    if family != "mcp" and family in _FAMILY_RUN_CACHE:
+        return _FAMILY_RUN_CACHE[family]
+
+    out_dir = os.path.join(BASE_DIR, "output", model_key, "maps")
     run_dt = None
-    if family in _FAMILY_RUN_CACHE:
-        run_dt = _FAMILY_RUN_CACHE[family]
-    else:
-        existing_index = os.path.join(out_dir, "index.json")
-        # Ne jamais réutiliser l'ancien run_time de l'index pour MCP (doit suivre le dernier run des sources)
-        if family != "mcp" and os.path.exists(existing_index):
-            try:
-                with open(existing_index, "r", encoding="utf-8") as f:
-                    old_meta = json.load(f)
-                    if old_meta.get("run_time"):
-                        run_dt = datetime.datetime.fromisoformat(old_meta["run_time"])
-            except Exception:
-                pass
+    existing_index = os.path.join(out_dir, "index.json")
+    # Ne jamais réutiliser l'ancien run_time de l'index pour MCP (doit suivre le dernier run des sources)
+    if family != "mcp" and os.path.exists(existing_index):
+        try:
+            with open(existing_index, "r", encoding="utf-8") as f:
+                old_meta = json.load(f)
+                if old_meta.get("run_time"):
+                    run_dt = _to_utc(datetime.datetime.fromisoformat(old_meta["run_time"].replace("Z", "+00:00")))
+        except Exception:
+            pass
 
-        if run_dt is None:
-            if family == "mcp":
-                run_dt = arpege_open_data.latest_run()
-            elif family == "gfs":
-                run_dt = gfs_open_data.latest_run()
-            elif family == "icon":
-                run_dt = icon_open_data.latest_run()
-            elif family == "aifs":
-                run_dt = aifs_open_data.latest_run()
-            elif family == "ifs":
-                import ifs_open_data
-                run_dt = ifs_open_data.latest_run()
-            else:
-                run_dt = arpege_open_data.latest_run()
+    if run_dt is None:
+        if family == "mcp":
+            valid_dts = [_to_utc(d) for k, d in _FAMILY_RUN_CACHE.items() if k != "mcp" and d is not None]
+            run_dt = max(valid_dts) if valid_dts else _to_utc(arpege_open_data.latest_run())
+        elif family == "gfs":
+            run_dt = _to_utc(gfs_open_data.latest_run())
+        elif family == "icon":
+            run_dt = _to_utc(icon_open_data.latest_run())
+        elif family == "aifs":
+            run_dt = _to_utc(aifs_open_data.latest_run())
+        elif family == "ifs":
+            import ifs_open_data
+            run_dt = _to_utc(ifs_open_data.latest_run())
+        else:
+            run_dt = _to_utc(arpege_open_data.latest_run())
 
+    if family != "mcp":
         _FAMILY_RUN_CACHE[family] = run_dt
+    return run_dt
+
+
+def assemble_model(model_key, domain, meta, run_dt_override=None):
+    out_dir = os.path.join(BASE_DIR, "output", model_key, "maps")
+    if not os.path.exists(out_dir):
+        print("[assemble] Dossier introuvable : %s" % out_dir, flush=True)
+        return False
+
+    # ponytail: Cache par famille de modèle et conservation du run_time existant
+    # pour garantir la cohérence absolue entre domaines (ex: ifs et ifs_france)
+    # et éviter d'écraser un modèle non ciblé par le workflow actif.
+    run_dt = _to_utc(run_dt_override) if run_dt_override is not None else resolve_family_run_dt(model_key)
 
     meta["run_time"] = run_dt.isoformat()
 
@@ -152,10 +172,23 @@ def main():
                     except OSError:
                         pass
 
+    # Pré-résoudre les run_time UTC des modèles sources présents sur disque
+    # (indispensable pour les modèles tout juste régénérés sans index.json encore écrit).
+    for src_mk in (
+        "arpege_france", "arpege",
+        "icon_eu_france", "icon_eu",
+        "ifs_france", "ifs",
+        "gfs_france", "gfs",
+        "aifs_france", "aifs",
+    ):
+        if os.path.isdir(os.path.join(BASE_DIR, "output", src_mk, "maps", "values")):
+            resolve_family_run_dt(src_mk)
+
     # ── MODÈLE MÉTÉO-CLIMAT PRO (CONSENSUS MULTI-MODÈLES) ──────────────
+    mcp_run_dts = {}
     try:
         import consensus_engine
-        consensus_engine.main()
+        mcp_run_dts = consensus_engine.main(family_run_dts=dict(_FAMILY_RUN_CACHE)) or {}
     except Exception as e:
         print("[assemble] Note : consensus_engine non exécuté : %s" % e, flush=True)
 
@@ -170,12 +203,12 @@ def main():
         "model_name": "Modèle Météo-Climat Pro France & Régions",
         "provider": "Météo-Climat Pro — Consensus Multi-Modèles",
         "resolution": "Haute Définition (Consensus ARPEGE / ICON / ECMWF / GFS)",
-    })
+    }, run_dt_override=mcp_run_dts.get("meteo_climat_pro_france"))
     assemble_model("meteo_climat_pro", EUROPE, {
         "model_name": "Modèle Météo-Climat Pro Europe",
         "provider": "Météo-Climat Pro — Consensus Multi-Modèles Synoptique",
         "resolution": "Synoptique (Consensus Europe)",
-    })
+    }, run_dt_override=mcp_run_dts.get("meteo_climat_pro"))
 
     assemble_model("gfs", EUROPE, {
         "model_name": "GFS 0.25° Europe",

@@ -90,7 +90,7 @@ jobs:
 # ─────────────────────────────────────────────────────────────────────────────
   render-chunks:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 65
     needs: build-fond
     if: needs.build-fond.outputs.mode != 'front'
     strategy:
@@ -426,7 +426,7 @@ jobs:
 
       - name: Dépendances système + Python
         run: |
-          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq --fix-missing libeccodes0 libeccodes-tools && break || sleep 3; done
+          for i in 1 2 3; do timeout 180 bash -c 'sudo apt-get update -qq && sudo apt-get install -y -qq --fix-missing libeccodes0 libeccodes-tools' && break || sleep 5; done
           pip install -r requirements.txt -q
 
       - name: Téléchargement des fonds partagés
@@ -444,19 +444,19 @@ jobs:
             exit 0
           fi
           if [ "${{ matrix.model }}" = "gfs" ]; then
-            python -u pipeline/gfs_open_data.py \
+            timeout 3000 python -u pipeline/gfs_open_data.py \
               --max-hours "$MAX_HOURS" \
               --domain "${{ matrix.domain }}" \
               --lead-min "${{ matrix.lead_min }}" \
               --lead-max "${{ matrix.lead_max }}"
           elif [ "${{ matrix.model }}" = "aifs" ]; then
-            python -u pipeline/aifs_open_data.py \
+            timeout 3000 python -u pipeline/aifs_open_data.py \
               --max-hours "$MAX_HOURS" \
               --domain "${{ matrix.domain }}" \
               --lead-min "${{ matrix.lead_min }}" \
               --lead-max "${{ matrix.lead_max }}"
           else
-            python -u pipeline/arpege_open_data.py \
+            timeout 3000 python -u pipeline/arpege_open_data.py \
               --max-hours "$MAX_HOURS" \
               --domain "${{ matrix.domain }}" \
               --lead-min "${{ matrix.lead_min }}" \

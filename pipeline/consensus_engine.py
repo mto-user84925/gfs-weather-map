@@ -55,6 +55,56 @@ CONTRIBUTORS = {
 AROME_INDEX_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/maps/index.json"
 AROME_BASE_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/"
 
+LAST_RUN_DT = {}
+DERIVED_24H_LAYERS = {
+    "temperature_min_24h",
+    "temperature_max_24h",
+    "pluie_24h",
+    "rafales_max_24h",
+    "mucape_max_24h",
+    "neige_24h",
+}
+
+
+def _to_utc(dt):
+    """Normalise un datetime (naïf ou aware) en UTC."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _model_family(model_key):
+    if "ifs" in model_key and "aifs" not in model_key:
+        return "ifs"
+    if "aifs" in model_key:
+        return "aifs"
+    if "gfs" in model_key:
+        return "gfs"
+    if "icon" in model_key:
+        return "icon"
+    return "arpege"
+
+
+def _read_model_run_dt(model_key, family_run_dts=None):
+    """Lit le run_time UTC exact d'un modèle (index.json local sinon family_run_dts)."""
+    import json
+    idx_p = os.path.join(BASE_DIR, "output", model_key, "maps", "index.json")
+    if os.path.exists(idx_p):
+        try:
+            with open(idx_p, "r", encoding="utf-8") as f:
+                rt_s = json.load(f).get("run_time")
+            if rt_s:
+                return _to_utc(datetime.datetime.fromisoformat(rt_s.replace("Z", "+00:00")))
+        except Exception:
+            pass
+    if family_run_dts:
+        fam_dt = family_run_dts.get(_model_family(model_key))
+        if fam_dt is not None:
+            return _to_utc(fam_dt)
+    return None
+
 # Poids par défaut selon l'échéance (lead_hour)
 def get_model_weight(model_key, lead_hour):
     is_arome = "arome" in model_key
@@ -110,10 +160,11 @@ def fetch_arome_france_hkv(ref_run_dt, wanted_layers):
     if not arome_rt_str:
         return {}
     try:
-        arome_rt = datetime.datetime.fromisoformat(arome_rt_str.replace("Z", "+00:00"))
+        arome_rt = _to_utc(datetime.datetime.fromisoformat(arome_rt_str.replace("Z", "+00:00")))
     except Exception:
         return {}
 
+    ref_run_dt = _to_utc(ref_run_dt)
     shift_h = 0
     if ref_run_dt is not None:
         shift_h = int(round((arome_rt - ref_run_dt).total_seconds() / 3600.0))
@@ -139,7 +190,7 @@ def fetch_arome_france_hkv(ref_run_dt, wanted_layers):
             # Ne mélanger pluie_cumul AROME que si l'origine du run est identique (shift_h == 0)
             if lay == "pluie_cumul" and shift_h != 0:
                 continue
-            if lay == "pluie_1h":
+            if lay in ("pluie_1h", "rafales_cumul") or lay in DERIVED_24H_LAYERS:
                 continue
             dst = os.path.join(cache_root, lay, f"{aligned_lh:03d}.hkv.gz")
             tasks.append((aligned_lh, lay, AROME_BASE_URL + rel, dst))
@@ -276,7 +327,7 @@ def blend_grids(grid_list, weight_list, layer_name):
     return w_avg.astype(np.float32)
 
 
-def process_domain_consensus(domain_name, force=False):
+def process_domain_consensus(domain_name, force=False, family_run_dts=None):
     """Génère le modèle consensus pour un domaine donné ('france' ou 'europe')."""
     target_model_key = "meteo_climat_pro_france" if domain_name == "france" else "meteo_climat_pro"
     out_dir = os.path.join(BASE_DIR, "output", target_model_key, "maps")
@@ -287,48 +338,84 @@ def process_domain_consensus(domain_name, force=False):
     contributors = CONTRIBUTORS.get(domain_name, [])
     print(f"\n[Consensus] === Début de la fusion pour {target_model_key} ===", flush=True)
 
-    # 1. Scanner les échéances et couches disponibles pour chaque modèle
-    model_data = {}  # {model: { (lead, layer): hkv_path }}
-    all_leads = set()
-    all_layers = set()
-    all_source_mtimes = []
-
+    # 1. Scanner d'abord les dalles HKV brutes et le run_time UTC de chaque modèle local
+    raw_model_data = {}  # {model: { (raw_lead, layer): hkv_path }}
+    model_run_dts = {}   # {model: datetime UTC or None}
     for m in contributors:
         if m == "arome_france":
             continue
         m_dir = os.path.join(BASE_DIR, "output", m, "maps", "values")
         if not os.path.isdir(m_dir):
             continue
-        m_dict = {}
+        raw_dict = {}
         for hkv_path in glob.glob(os.path.join(m_dir, "*", "*.hkv.gz")):
             layer_dir = os.path.basename(os.path.dirname(hkv_path))
             fname = os.path.basename(hkv_path)
             mat = re.match(r"^(\d{3})\.hkv\.gz$", fname)
             if mat:
                 lead = int(mat.group(1))
-                m_dict[(lead, layer_dir)] = hkv_path
-                all_leads.add(lead)
-                all_layers.add(layer_dir)
-                all_source_mtimes.append(os.path.getmtime(hkv_path))
+                raw_dict[(lead, layer_dir)] = hkv_path
+        if raw_dict:
+            raw_model_data[m] = raw_dict
+            model_run_dts[m] = _read_model_run_dt(m, family_run_dts=family_run_dts)
+
+    valid_dts = [dt for dt in model_run_dts.values() if dt is not None]
+    ref_run_dt = max(valid_dts) if valid_dts else None
+    LAST_RUN_DT[target_model_key] = ref_run_dt
+    if ref_run_dt is not None:
+        print(f"[Consensus] Horodatage de référence UTC : {ref_run_dt.isoformat()}", flush=True)
+
+    # 2. Aligner chaque modèle local sur ref_run_dt (shift_h exact)
+    model_data = {}       # {model: { (aligned_lead, layer): hkv_path }}
+    pluie_cumul_base = {} # {model: hkv_path} pour recaler pluie_cumul quand shift_h < 0
+    all_leads = set()
+    all_layers = set()
+    all_source_mtimes = []
+
+    for m, raw_dict in raw_model_data.items():
+        m_dt = model_run_dts.get(m)
+        shift_h = 0
+        if ref_run_dt is not None and m_dt is not None:
+            shift_h = int(round((m_dt - ref_run_dt).total_seconds() / 3600.0))
+            if abs(shift_h) > 48:
+                print(f"[Consensus] Modèle ignoré (décalage trop grand {shift_h:+d}h) : {m}", flush=True)
+                continue
+
+        allow_pluie_cumul = True
+        if shift_h > 0:
+            allow_pluie_cumul = False
+        elif shift_h < 0:
+            target_base_lead = -shift_h
+            pc_leads = sorted(l for (l, lay) in raw_dict.keys() if lay == "pluie_cumul")
+            if target_base_lead in pc_leads:
+                pluie_cumul_base[m] = raw_dict[(target_base_lead, "pluie_cumul")]
+            else:
+                priors = [l for l in pc_leads if l <= target_base_lead and (target_base_lead - l) <= 6]
+                if priors:
+                    pluie_cumul_base[m] = raw_dict[(priors[-1], "pluie_cumul")]
+                else:
+                    allow_pluie_cumul = False
+
+        m_dict = {}
+        for (raw_lead, layer_dir), hkv_path in raw_dict.items():
+            if layer_dir in DERIVED_24H_LAYERS or layer_dir == "rafales_cumul":
+                continue
+            if layer_dir == "pluie_cumul" and not allow_pluie_cumul:
+                continue
+            aligned_lh = raw_lead + shift_h
+            if aligned_lh < 0 or aligned_lh > 240:
+                continue
+            m_dict[(aligned_lh, layer_dir)] = hkv_path
+            all_leads.add(aligned_lh)
+            all_layers.add(layer_dir)
+            all_source_mtimes.append(os.path.getmtime(hkv_path))
         if m_dict:
             model_data[m] = m_dict
-            print(f"[Consensus] Modèle disponible : {m} ({len(m_dict)} dalles HKV trouvées)", flush=True)
+            rt_lbl = m_dt.strftime("%Y-%m-%d %HZ") if m_dt is not None else "run inconnu"
+            print(f"[Consensus] Modèle aligné : {m} ({len(m_dict)} dalles HKV, {rt_lbl}, décalage {shift_h:+d}h)", flush=True)
 
     # Intégration automatique d'AROME HD 1,3 km (France 0h -> 48h) aligné sur le run de référence
     if domain_name == "france" and model_data:
-        ref_run_dt = None
-        for cand in ("arpege_france", "gfs_france", "icon_eu_france", "ifs_france"):
-            idx_p = os.path.join(BASE_DIR, "output", cand, "maps", "index.json")
-            if os.path.exists(idx_p):
-                try:
-                    import json as _json
-                    rt_s = _json.load(open(idx_p, encoding="utf-8")).get("run_time")
-                    if rt_s:
-                        dt = datetime.datetime.fromisoformat(rt_s.replace("Z", "+00:00"))
-                        if ref_run_dt is None or dt > ref_run_dt:
-                            ref_run_dt = dt
-                except Exception:
-                    pass
         arome_dict = fetch_arome_france_hkv(ref_run_dt, all_layers)
         if arome_dict:
             model_data["arome_france"] = arome_dict
@@ -384,29 +471,38 @@ def process_domain_consensus(domain_name, force=False):
 
     def get_model_grid(m, lead, layer):
         m_files = model_data.get(m, {})
+        val = None
         if (lead, layer) in m_files:
-            return get_grid_normalized(m_files[(lead, layer)])
+            val = get_grid_normalized(m_files[(lead, layer)])
+        else:
+            # Interpolation temporelle (ex: ARPEGE, GFS, IFS sur les heures 1h d'ICON)
+            leads_avail = m_leads_by_layer.get((m, layer), [])
+            if not leads_avail:
+                return None
+            p_leads = [l for l in leads_avail if l < lead]
+            n_leads = [l for l in leads_avail if l > lead]
+            if not p_leads or not n_leads:
+                return None
+            p = p_leads[-1]
+            n = n_leads[0]
+            if (n - p) > 6:
+                return None
 
-        # Interpolation temporelle (ex: ARPEGE, GFS, IFS sur les heures 1h d'ICON)
-        leads_avail = m_leads_by_layer.get((m, layer), [])
-        if not leads_avail:
-            return None
-        p_leads = [l for l in leads_avail if l < lead]
-        n_leads = [l for l in leads_avail if l > lead]
-        if not p_leads or not n_leads:
-            return None
-        p = p_leads[-1]
-        n = n_leads[0]
-        if (n - p) > 6:
-            return None
+            gp = get_grid_normalized(m_files[(p, layer)])
+            gn = get_grid_normalized(m_files[(n, layer)])
+            if gp is None or gn is None:
+                return None
 
-        gp = get_grid_normalized(m_files[(p, layer)])
-        gn = get_grid_normalized(m_files[(n, layer)])
-        if gp is None or gn is None:
-            return None
+            t = (lead - p) / float(n - p)
+            val = (1.0 - t) * gp + t * gn
 
-        t = (lead - p) / float(n - p)
-        return (1.0 - t) * gp + t * gn
+        if val is not None and layer == "pluie_cumul" and m in pluie_cumul_base:
+            base_g = get_grid_normalized(pluie_cumul_base[m])
+            if base_g is None:
+                return None
+            val = np.maximum(0.0, val - base_g).astype(np.float32)
+
+        return val
 
     generated_count = 0
 
@@ -476,8 +572,63 @@ def process_domain_consensus(domain_name, force=False):
                     prev_cumul = blended_cumul.copy()
                     prev_lead = lead
 
+    # ── A2. TRAITEMENT SÉQUENTIEL DES RAFALES & RAFALES CUMULÉES ──
+    # Garantit la monotonicité physique absolue de rafales_cumul (aucune baisse possible).
+    if "rafales" in sorted_layers:
+        print("[Consensus] Traitement séquentiel de rafales & rafales_cumul (garantie de monotonicité)...", flush=True)
+        prev_rcumul = None
+        for lead in sorted_leads:
+            lead_str = f"{lead:03d}"
+            hkv_raf = os.path.join(out_dir, "values", "rafales", f"{lead_str}.hkv.gz")
+            webp_raf = os.path.join(out_dir, "rafales", f"{lead_str}.webp")
+            hkv_rcumul = os.path.join(out_dir, "values", "rafales_cumul", f"{lead_str}.hkv.gz")
+            webp_rcumul = os.path.join(out_dir, "rafales_cumul", f"{lead_str}.webp")
+
+            need_recalc = (
+                force or
+                not os.path.exists(hkv_raf) or
+                not os.path.exists(webp_raf) or
+                not os.path.exists(hkv_rcumul) or
+                not os.path.exists(webp_rcumul) or
+                os.path.getmtime(hkv_raf) < latest_source_mtime or
+                os.path.getmtime(hkv_rcumul) < latest_source_mtime
+            )
+
+            if not need_recalc:
+                prev_rcumul = read_hkv(hkv_rcumul)
+                continue
+
+            grids = []
+            weights = []
+            for m in model_data.keys():
+                g = get_model_grid(m, lead, "rafales")
+                if g is not None:
+                    w = get_model_weight(m, lead)
+                    grids.append(g)
+                    weights.append(w)
+
+            if grids:
+                blended_raf = blend_grids(grids, weights, "rafales")
+                if blended_raf is not None:
+                    write_hkv(blended_raf, hkv_raf)
+                    im_raf = Image.fromarray(blended_raf.astype(np.float32)).resize((full_w, full_h), resample=Image.BILINEAR)
+                    save_webp(np.array(im_raf, dtype=np.float32), "rafales", webp_raf)
+                    generated_count += 1
+
+                    if prev_rcumul is not None:
+                        blended_rcumul = np.fmax(prev_rcumul, blended_raf).astype(np.float32)
+                    else:
+                        blended_rcumul = np.maximum(0.0, blended_raf).astype(np.float32)
+
+                    write_hkv(blended_rcumul, hkv_rcumul)
+                    im_rc = Image.fromarray(blended_rcumul.astype(np.float32)).resize((full_w, full_h), resample=Image.BILINEAR)
+                    save_webp(np.array(im_rc, dtype=np.float32), "rafales_cumul", webp_rcumul)
+                    generated_count += 1
+
+                    prev_rcumul = blended_rcumul.copy()
+
     # ── B. TRAITEMENT PARALLÈLE DE TOUTES LES AUTRES COUCHES ──
-    other_layers = [lay for lay in sorted_layers if lay not in ("pluie_cumul", "pluie_1h")]
+    other_layers = [lay for lay in sorted_layers if lay not in ("pluie_cumul", "pluie_1h", "rafales", "rafales_cumul")]
 
     def process_step_layer(item):
         lead, layer = item
@@ -540,21 +691,23 @@ def process_domain_consensus(domain_name, force=False):
     return True
 
 
-def main():
+def main(family_run_dts=None):
     force = "--force" in sys.argv
+    LAST_RUN_DT.clear()
     print("=================================================================", flush=True)
     print(f" Démarrage du Consensus Météo-Climat Pro (France & Europe) {'[FORCE]' if force else ''}", flush=True)
     print("=================================================================", flush=True)
     t0 = datetime.datetime.now()
 
     # 1. France & Régions
-    process_domain_consensus("france", force=force)
+    process_domain_consensus("france", force=force, family_run_dts=family_run_dts)
 
     # 2. Europe Synoptique
-    process_domain_consensus("europe", force=force)
+    process_domain_consensus("europe", force=force, family_run_dts=family_run_dts)
 
     dt = (datetime.datetime.now() - t0).total_seconds()
     print(f"\n[Consensus] Terminé en {dt:.1f} secondes.", flush=True)
+    return dict(LAST_RUN_DT)
 
 
 if __name__ == "__main__":
