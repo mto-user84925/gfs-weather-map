@@ -202,12 +202,12 @@ def main():
     assemble_model("meteo_climat_pro_france", FRANCE, {
         "model_name": "Modèle Météo-Climat Pro France & Régions",
         "provider": "Météo-Climat Pro — Consensus Multi-Modèles",
-        "resolution": "Haute Définition (Consensus ARPEGE / ICON / ECMWF / GFS)",
+        "resolution": "Haute Définition (Consensus AROME / ARPEGE / ICON-EU · J+5)",
     }, run_dt_override=mcp_run_dts.get("meteo_climat_pro_france"))
     assemble_model("meteo_climat_pro", EUROPE, {
         "model_name": "Modèle Météo-Climat Pro Europe",
         "provider": "Météo-Climat Pro — Consensus Multi-Modèles Synoptique",
-        "resolution": "Synoptique (Consensus Europe)",
+        "resolution": "Synoptique (Consensus ARPEGE / ICON-EU · J+5)",
     }, run_dt_override=mcp_run_dts.get("meteo_climat_pro"))
 
     assemble_model("gfs", EUROPE, {

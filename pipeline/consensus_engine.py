@@ -4,8 +4,8 @@
 consensus_engine.py — Moteur de Fusion Multi-Modèles Météo-Climat Pro
 =====================================================================
 Génère le "Modèle Météo-Climat Pro" pour la France et l'Europe :
-- meteo_climat_pro_france : Domaine France & Régions (ARPEGE 0.1°, ICON-EU 7km, IFS, GFS, AIFS)
-- meteo_climat_pro        : Domaine Europe Synoptique (ARPEGE 0.25°, ICON-EU 7km, IFS, GFS, AIFS)
+- meteo_climat_pro_france : Domaine France & Régions (AROME 1.3km, ARPEGE 0.1°, ICON-EU 7km — 0 à 120h)
+- meteo_climat_pro        : Domaine Europe Synoptique (ARPEGE 0.25°, ICON-EU 7km — 0 à 120h)
 
 Règles physiques de fusion :
 1. Température / Pression / Géopotentiel / Humidité : Moyenne pondérée selon l'échéance.
@@ -33,24 +33,20 @@ sys.path.insert(0, os.path.join(BASE_DIR, "pipeline"))
 from render import save_webp, write_hkv, ensure_dir, LAYER_META
 import domains
 
-# Modèles contributeurs par domaine (classés par priorité de finesse)
+# Modèles contributeurs par domaine (strictement maille fine : AROME, ARPEGE, ICON-EU)
 CONTRIBUTORS = {
     "france": [
         "arome_france",
         "arpege_france",
         "icon_eu_france",
-        "ifs_france",
-        "gfs_france",
-        "aifs_france",
     ],
     "europe": [
         "arpege",
         "icon_eu",
-        "ifs",
-        "gfs",
-        "aifs",
     ]
 }
+
+MAX_CONSENSUS_LEAD = 120  # J+5 max (horizon ICON-EU)
 
 AROME_INDEX_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/maps/index.json"
 AROME_BASE_URL = "https://mto-user84925.github.io/arome-weather-map/output/arome/"
@@ -105,40 +101,25 @@ def _read_model_run_dt(model_key, family_run_dts=None):
             return _to_utc(fam_dt)
     return None
 
-# Poids par défaut selon l'échéance (lead_hour)
+# Poids par défaut selon l'échéance (lead_hour) — strictement AROME / ARPEGE / ICON-EU
 def get_model_weight(model_key, lead_hour):
     is_arome = "arome" in model_key
     is_arpege = "arpege" in model_key
     is_icon = "icon" in model_key
-    is_ifs = ("ifs" in model_key and "aifs" not in model_key)
-    is_gfs = "gfs" in model_key
-    is_aifs = "aifs" in model_key
 
     if lead_hour <= 48:
-        if is_arome: return 0.45
-        if is_arpege: return 0.25
-        if is_icon: return 0.20
-        if is_ifs: return 0.06
-        if is_gfs: return 0.04
-        if is_aifs: return 0.01
+        if is_arome: return 0.50
+        if is_arpege: return 0.28
+        if is_icon: return 0.22
+        return 0.0
     elif lead_hour <= 102:
-        if is_arpege: return 0.35
-        if is_icon: return 0.30
-        if is_ifs: return 0.20
-        if is_gfs: return 0.12
-        if is_aifs: return 0.03
-    elif lead_hour <= 120:
-        if is_icon: return 0.35
-        if is_ifs: return 0.35
-        if is_gfs: return 0.20
-        if is_aifs: return 0.10
+        if is_arpege: return 0.55
+        if is_icon: return 0.45
         return 0.0
-    else:  # > 120h
-        if is_ifs: return 0.45
-        if is_gfs: return 0.35
-        if is_aifs: return 0.20
+    elif lead_hour <= MAX_CONSENSUS_LEAD:
+        if is_icon: return 1.00
         return 0.0
-    return 0.1
+    return 0.0
 
 
 def fetch_arome_france_hkv(ref_run_dt, wanted_layers):
@@ -251,9 +232,9 @@ def sync_fonds(domain_name, dst_maps):
     """Copie les fichiers de fond (fond.webp, mask_france.png, frontieres.svg)."""
     ensure_dir(dst_maps)
     candidates = (
-        ["arpege_france", "gfs_france", "icon_eu_france"]
+        ["arpege_france", "icon_eu_france"]
         if domain_name == "france"
-        else ["arpege", "gfs", "icon_eu"]
+        else ["arpege", "icon_eu"]
     )
     for c in candidates:
         src = os.path.join(BASE_DIR, "output", c, "maps")
@@ -403,7 +384,7 @@ def process_domain_consensus(domain_name, force=False, family_run_dts=None):
             if layer_dir == "pluie_cumul" and not allow_pluie_cumul:
                 continue
             aligned_lh = raw_lead + shift_h
-            if aligned_lh < 0 or aligned_lh > 240:
+            if aligned_lh < 0 or aligned_lh > MAX_CONSENSUS_LEAD:
                 continue
             m_dict[(aligned_lh, layer_dir)] = hkv_path
             all_leads.add(aligned_lh)
@@ -430,13 +411,13 @@ def process_domain_consensus(domain_name, force=False, family_run_dts=None):
 
     latest_source_mtime = max(all_source_mtimes) if all_source_mtimes else 0.0
 
-    sorted_leads = sorted(l for l in all_leads if l <= 240)
+    sorted_leads = sorted(l for l in all_leads if l <= MAX_CONSENSUS_LEAD)
     sorted_layers = sorted(all_layers)
-    # Purge des anciennes dalles > 240h (garde l'archive GitHub Pages sous 10 Go)
+    # Purge des anciennes dalles > MAX_CONSENSUS_LEAD (120h / J+5)
     for pat in (os.path.join(out_dir, "*", "*.webp"), os.path.join(out_dir, "values", "*", "*.hkv.gz")):
         for fp in glob.glob(pat):
             m = re.match(r"^(\d{3})\.", os.path.basename(fp))
-            if m and int(m.group(1)) > 240:
+            if m and int(m.group(1)) > MAX_CONSENSUS_LEAD:
                 try:
                     os.remove(fp)
                 except OSError:
